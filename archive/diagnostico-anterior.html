@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Interlagos — GT Racing</title>
+<style>
+:root{--lime:#d9ff3f;--glass:#10151dcc;--line:#ffffff22;--muted:#aab3bd}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101416;color:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}#game{position:fixed;inset:0;z-index:0}canvas{display:block;width:100%;height:100%}.hud{position:fixed;inset:0;z-index:2;pointer-events:none}#bootFallback{position:fixed;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;background:#101416}#bootFallback img{width:100%;height:100%;object-fit:contain}#bootFallback .boot-label{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 15px;border:1px solid #ffffff30;border-radius:10px;background:#0c1112e8;color:#fff;font:600 12px system-ui;letter-spacing:.04em;text-align:center;max-width:90vw}#bootFallback b{color:var(--lime)}.panel{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 14px 45px #0005;border-radius:13px}.brand{position:absolute;top:20px;left:22px;padding:12px 16px;min-width:210px}.eyebrow{color:var(--lime);font-size:9px;letter-spacing:.23em;text-transform:uppercase;font-weight:750}.brand strong{display:block;font-size:16px;letter-spacing:.06em;margin-top:3px}.brand span{font-size:10px;color:var(--muted)}.stats{position:absolute;top:20px;right:22px;display:flex;gap:9px}.stat{min-width:90px;padding:10px 14px;text-align:center}.stat label{display:block;color:var(--muted);font-size:9px;letter-spacing:.16em;text-transform:uppercase}.stat b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.speed{position:absolute;left:22px;bottom:22px;width:172px;padding:14px 16px}.speedline{display:flex;align-items:baseline;gap:6px}.speed b{font-size:42px;line-height:1;font-variant-numeric:tabular-nums}.speed small{color:var(--muted);font-size:10px;letter-spacing:.12em}.gear{float:right;color:var(--lime);font-weight:800;font-size:17px}.bar{height:4px;background:#ffffff1c;border-radius:4px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--lime);box-shadow:0 0 12px var(--lime)}.mapbox{position:absolute;right:22px;bottom:22px;width:245px;padding:9px}.maphead{display:flex;justify-content:space-between;color:var(--muted);font-size:9px;letter-spacing:.14em;text-transform:uppercase;margin:0 2px 7px}#minimap{display:block;width:100%;height:auto;border-radius:7px;border:1px solid #ffffff25}.actions{position:absolute;left:50%;bottom:23px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}.btn{border:1px solid var(--line);background:#111820dd;color:white;border-radius:9px;padding:11px 15px;font:700 10px system-ui;letter-spacing:.12em;cursor:pointer}.btn:hover{border-color:#d9ff3f88}.btn.primary{background:var(--lime);color:#11170a;border-color:var(--lime)}.centerMsg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;min-width:min(430px,90vw);padding:24px 28px;pointer-events:auto}.centerMsg h1{font-size:clamp(26px,4vw,44px);line-height:1;margin:8px 0 10px;letter-spacing:.05em}.centerMsg p{color:#c0c8d0;font-size:12px;line-height:1.7;margin:8px auto 18px;max-width:330px}.centerMsg .eyebrow{font-size:10px}.key{display:inline-block;padding:2px 6px;border:1px solid #ffffff44;border-radius:4px;color:white;font-size:10px}.hidden{display:none!important}.toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:35px;letter-spacing:.1em;font-weight:900;color:var(--lime);text-shadow:0 4px 30px #000;opacity:0;transition:opacity .15s}.selectWrap{position:absolute;top:105px;left:22px;padding:8px 11px;pointer-events:auto}.selectWrap label{display:block;color:var(--muted);font-size:8px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}.selectWrap select{color:#fff;background:#151b21;border:0;font:600 11px system-ui;outline:none;max-width:190px}.touch{display:none;position:absolute;bottom:112px;left:20px;right:20px;justify-content:space-between;pointer-events:none}.touchgroup{display:flex;gap:9px}.touch button{pointer-events:auto;touch-action:none;width:54px;height:54px;border-radius:15px;border:1px solid #ffffff44;background:#10151dcc;color:#fff;font-size:20px;font-weight:700}.touch button:active{background:#d9ff3f;color:#12170b}@media(max-width:700px){.brand{top:12px;left:12px;min-width:auto;padding:9px 11px}.brand strong{font-size:13px}.stats{top:12px;right:12px;gap:5px}.stat{min-width:60px;padding:8px}.stat b{font-size:16px}.stat label{font-size:7px}.selectWrap{top:auto;bottom:22px;left:12px}.speed{left:12px;bottom:79px;width:135px;padding:10px}.speed b{font-size:34px}.mapbox{right:12px;bottom:78px;width:min(36vw,185px)}.actions{bottom:14px}.actions .btn{padding:10px 11px;font-size:8px}.touch{display:flex}.centerMsg{padding:20px 16px}.toast{top:34%}}
+</style>
+</head>
+<body>
+<div id="bootFallback"><img src="Asset - Circuito de Interlagos Top-down.png" alt="Mapa do Circuito de Interlagos"><div class="boot-label"><b>INTERLAGOS</b><br><span id="bootStatus">Carregando a pista e os carros…</span></div></div>
+<div id="game"></div>
+<div class="hud">
+  <div class="brand panel"><div class="eyebrow">GT Racing · Brasil</div><strong>INTERLAGOS</strong><span>Autódromo José Carlos Pace</span></div>
+  <div class="stats">
+    <div class="stat panel"><label>Volta</label><b id="lap">1 / 3</b></div>
+    <div class="stat panel"><label>Posição</label><b id="place">1º / 5</b></div>
+    <div class="stat panel"><label>Tempo</label><b id="timer">00:00</b></div>
+  </div>
+  <div class="selectWrap panel"><label>Seu carro</label><select id="carSelect"><option value="white">GT3 RS · Branco</option><option value="monster">Monster Energy</option><option value="redbull">Red Bull</option><option value="safety">Safety Car</option></select></div>
+  <div class="speed panel"><div class="speedline"><b id="speed">0</b><small>KM/H</small><span class="gear" id="gear">N</span></div><div class="bar"><i id="rpm"></i></div></div>
+  <div class="mapbox panel"><div class="maphead"><span>Mapa do circuito</span><span>SP · BR</span></div><canvas id="minimap" width="440" height="248"></canvas></div>
+  <div class="actions"><button class="btn" id="resetBtn">REINICIAR</button><button class="btn primary" id="fullBtn">TELA CHEIA</button></div>
+  <div class="touch">
+    <div class="touchgroup"><button data-key="arrowleft">◀</button><button data-key="arrowright">▶</button></div>
+    <div class="touchgroup"><button data-key="arrowdown">▼</button><button data-key="arrowup">▲</button></div>
+  </div>
+  <div class="toast" id="toast">3</div>
+  <div class="centerMsg panel" id="menu"><div class="eyebrow">Grid pronto · 5 carros</div><h1>INTERLAGOS</h1><p>Assuma o volante e dispute três voltas no traçado brasileiro.<br><span class="key">W</span> acelerar &nbsp; <span class="key">S</span> frear &nbsp; <span class="key">A</span><span class="key">D</span> mudar de faixa</p><button class="btn primary" id="startBtn">INICIAR CORRIDA</button></div>
+  <div class="centerMsg panel hidden" id="finish"><div class="eyebrow">Bandeirada</div><h1 id="finishTitle">FIM DE CORRIDA</h1><p id="finishCopy"></p><button class="btn primary" id="againBtn">CORRER DE NOVO</button></div>
+</div>
+<script>window.addEventListener('error',e=>{if(window.__gameReady)return;const s=document.getElementById('bootStatus');if(s)s.textContent=e.target?.tagName==='SCRIPT'?'Não foi possível carregar o Three.js. Verifique sua conexão.':'Falha ao iniciar a cena 3D; o mapa continua visível.'},true);window.addEventListener('unhandledrejection',()=>{if(!window.__gameReady){const s=document.getElementById('bootStatus');if(s)s.textContent='Falha ao carregar os arquivos da pista; confira se estão na mesma pasta.'}});</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" onerror="document.getElementById('bootStatus').textContent='Three.js não carregou. Verifique a conexão com a internet.'"></script>
+<script>
+(()=>{
+'use strict';
+const MAP_FILE='Asset - Circuito de Interlagos Top-down.png';
+const TILE_DIR='interlagos_tiles/';
+const CARS={
+ white:{name:'GT3 RS · Branco',file:'Porsche GT3 RS Branco em Detalhe.png'},
+ monster:{name:'Monster Energy',file:'Porsche GT3 RS - Monster Energy.png'},
+ redbull:{name:'Red Bull',file:'Porsche GT3 RS - Red Bull.png'},
+ safety:{name:'Safety Car',file:'Porsche GT3 RS - Safety Car.png'}
+};
+const W=132,H=74.25,LAPS=3,TRACK_METERS=4309;
+const pts=[
+[.155,.165],[.205,.151],[.278,.137],[.365,.118],[.465,.097],[.565,.085],[.657,.083],[.733,.091],[.790,.107],[.826,.134],[.849,.177],[.866,.229],[.874,.287],[.872,.345],[.858,.399],[.836,.446],[.808,.476],[.780,.481],[.759,.455],[.747,.414],[.738,.370],[.733,.329],[.746,.292],[.764,.258],[.767,.228],[.751,.204],[.716,.189],[.678,.184],[.646,.194],[.626,.217],[.622,.242],[.638,.266],[.660,.287],[.654,.313],[.626,.338],[.593,.362],[.576,.383],[.594,.412],[.620,.444],[.648,.482],[.667,.523],[.675,.570],[.678,.629],[.677,.690],[.670,.742],[.653,.778],[.624,.796],[.583,.800],[.528,.788],[.460,.769],[.386,.749],[.312,.729],[.247,.710],[.198,.688],[.164,.658],[.141,.615],[.129,.562],[.124,.502],[.125,.438],[.132,.374],[.143,.313],[.158,.255],[.177,.204]
+];
+const mapImg=new Image();mapImg.src=encodeURI('./'+MAP_FILE);
+const loadImage=(file)=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Não foi possível carregar '+file));i.src=encodeURI('./'+file)});
+const root=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;root.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0c1012);
+scene.add(new THREE.HemisphereLight(0xdce9ff,0x20251d,1.25));
+const sun=new THREE.DirectionalLight(0xfff0d8,1.7);sun.position.set(-25,45,18);scene.add(sun);
+const camera=new THREE.OrthographicCamera(-12,12,6.75,-6.75,.1,240);camera.up.set(0,0,-1);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({color:0x101518}));ground.rotation.x=-Math.PI/2;ground.position.y=-.25;scene.add(ground);
+const world=new THREE.Group();scene.add(world);
+const curvePoints=pts.map(([u,v])=>new THREE.Vector3((u-.5)*W,0,(v-.5)*H));
+const track=new THREE.CatmullRomCurve3(curvePoints,true,'catmullrom',.12);track.closed=true;track.curveType='catmullrom';
+function mapPos(t,lane=0){const p=track.getPointAt(((t%1)+1)%1),tan=track.getTangentAt(((t%1)+1)%1);const nx=-tan.z,nz=tan.x;const n=Math.hypot(nx,nz)||1;return {x:p.x+nx/n*lane,y:.34,z:p.z+nz/n*lane,tan}}
+function makeCarTexture(img){
+ const c=document.createElement('canvas');c.width=650;c.height=1405;const x=c.getContext('2d');
+ const poly=[[75,10],[570,10],[574,72],[586,111],[610,142],[620,220],[616,440],[623,590],[630,650],[635,668],[635,743],[594,760],[597,840],[612,1000],[613,1192],[585,1305],[545,1350],[480,1380],[400,1390],[320,1380],[255,1350],[215,1305],[187,1192],[188,1000],[203,840],[206,760],[165,743],[165,668],[170,650],[177,590],[184,440],[180,220],[194,142],[218,111],[230,72],[235,10]];
+ x.save();x.beginPath();x.moveTo(poly[0][0],poly[0][1]);for(let i=1;i<poly.length;i++)x.lineTo(poly[i][0],poly[i][1]);x.closePath();x.clip();x.drawImage(img,-220,-20);x.restore();
+ const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.needsUpdate=true;return tex
+}
+function makeVehicle(texture,scale=1){
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.4,depthWrite:false}));
+ shadow.rotation.x=-Math.PI/2;shadow.scale.set(1.08,2.15,1);shadow.position.y=.08;world.add(shadow);
+ const material=new THREE.SpriteMaterial({map:texture,transparent:true,alphaTest:.08,depthTest:false,depthWrite:false});
+ const sprite=new THREE.Sprite(material);sprite.scale.set(1.98*scale,4.28*scale,1);sprite.renderOrder=5;world.add(sprite);
+ return {sprite,shadow,t:0,lane:0,lap:0,distance:0,speed:0,texture}
+}
+const meterTexture=mapImg;
+const mini=document.querySelector('#minimap'),miniCtx=mini.getContext('2d');
+function paintMini(){
+ if(!meterTexture.complete||!meterTexture.naturalWidth)return;
+ miniCtx.clearRect(0,0,mini.width,mini.height);miniCtx.drawImage(meterTexture,0,0,mini.width,mini.height);
+ miniCtx.fillStyle='#08100b';miniCtx.fillRect(7,7,85,19);miniCtx.fillStyle='#d9ff3f';miniCtx.font='bold 11px system-ui';miniCtx.fillText('INTERLAGOS · SP',13,21);
+ if(player){const pos=mapPos(player.t,player.lane),x=(pos.x/W+.5)*mini.width,y=(pos.z/H+.5)*mini.height;miniCtx.beginPath();miniCtx.arc(x,y,7,0,Math.PI*2);miniCtx.fillStyle='#d9ff3f';miniCtx.shadowColor='#d9ff3f';miniCtx.shadowBlur=12;miniCtx.fill();miniCtx.shadowBlur=0;miniCtx.strokeStyle='#111';miniCtx.lineWidth=2;miniCtx.stroke()}
+}
+let player=null,opponents=[],textures={},running=false,countdown=0,elapsed=0,playerLap=1,lapStart=0,bestLap=Infinity,steer=0,speed=0,finish=false;
+let keys={};
+const el=id=>document.getElementById(id);
+function setPlayerTexture(id){if(!player||!textures[id])return;player.sprite.material.map=textures[id];player.sprite.material.needsUpdate=true}
+function resetRace(){
+ running=false;finish=false;elapsed=0;playerLap=1;lapStart=0;bestLap=Infinity;speed=0;steer=0;countdown=0;
+ player.distance=0;player.t=0;player.lane=0;player.speed=0;
+ opponents.forEach((car,i)=>{car.distance=-(i+1)*.009;car.lane=[-1.0,1.0,-1.8,1.8][i];car.speed=0});
+ el('menu').classList.remove('hidden');el('finish').classList.add('hidden');el('toast').style.opacity=0;setOverviewCamera();
+ updateUI();placeCars()
+}
+function startRace(){if(!player)return;el('menu').classList.add('hidden');el('finish').classList.add('hidden');countdown=3.4;running=false;finish=false;elapsed=0;lapStart=0;el('toast').style.opacity=1}
+function placeCars(){
+ if(!player)return;
+ const all=[player,...opponents];
+ for(const c of all){const p=mapPos(c.distance,c.lane);c.t=((c.distance%1)+1)%1;c.sprite.position.set(p.x,p.y,p.z);c.sprite.material.rotation=Math.atan2(p.tan.x,p.tan.z);c.shadow.position.set(p.x,.08,p.z)}
+ paintMini()
+}
+function formatTime(sec){if(!isFinite(sec)||sec<0)sec=0;const m=Math.floor(sec/60),s=(sec%60).toFixed(2).padStart(5,'0');return String(m).padStart(2,'0')+':'+s}
+function updateUI(){
+ el('speed').textContent=Math.round(speed).toString();
+ const gear=speed<3?'N':Math.min(7,Math.max(1,Math.floor(speed/48)+1));el('gear').textContent=gear;
+ el('rpm').style.width=(Math.min(1,(speed%48)/48)*100)+'%';
+ el('lap').textContent=Math.min(playerLap,LAPS)+' / '+LAPS;
+ const scores=[player,...opponents].map(c=>c.distance).sort((a,b)=>b-a);el('place').textContent=(scores.indexOf(player.distance)+1)+'º / 5';
+ el('timer').textContent=formatTime(elapsed)
+}
+function frame(now){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.04,(now-(frame.last||now))/1000);frame.last=now;
+ if(countdown>0){countdown-=dt;el('toast').textContent=countdown>2.4?'3':countdown>1.4?'2':countdown>.4?'1':'VAI!';if(countdown<=0){running=true;el('toast').style.opacity=0}}
+ if(running){
+  elapsed+=dt;
+  const throttle=keys.arrowup||keys.w||keys[' '],brake=keys.arrowdown||keys.s;
+  if(throttle)speed=Math.min(320,speed+74*dt);else speed=Math.max(0,speed-9*dt);
+  if(brake)speed=Math.max(0,speed-145*dt);
+  const left=keys.arrowleft||keys.a,right=keys.arrowright||keys.d;steer=(right?1:0)-(left?1:0);
+  player.lane=THREE.MathUtils.clamp(player.lane+steer*dt*2.5,-1.65,1.65);
+  const oldLap=Math.floor(player.distance);
+  player.distance+=(speed/3.6/TRACK_METERS)*dt;player.speed=speed;
+  const newLap=Math.floor(player.distance);
+  if(newLap>oldLap){const duration=elapsed-lapStart;bestLap=Math.min(bestLap,duration);lapStart=elapsed;playerLap++;if(playerLap>LAPS){running=false;finish=true;el('finishTitle').textContent='BANDEIRADA';el('finishCopy').textContent='Tempo: '+formatTime(elapsed)+' · Melhor volta: '+formatTime(bestLap);el('finish').classList.remove('hidden')}}
+  opponents.forEach((car,i)=>{const cruise=[274,252,235,260][i];const wobble=Math.sin(elapsed*.43+i*2.7)*8;car.speed=cruise+wobble;car.distance+=(car.speed/3.6/TRACK_METERS)*dt});
+  const p=mapPos(player.distance,player.lane);
+  player.sprite.position.set(p.x,p.y,p.z);player.sprite.material.rotation=Math.atan2(p.tan.x,p.tan.z);player.shadow.position.set(p.x,.08,p.z);
+  opponents.forEach(c=>{const q=mapPos(c.distance,c.lane);c.sprite.position.set(q.x,q.y,q.z);c.sprite.material.rotation=Math.atan2(q.tan.x,q.tan.z);c.shadow.position.set(q.x,.08,q.z)});
+  const camH=15.5,aspect=innerWidth/innerHeight;camera.left=-camH*aspect/2;camera.right=camH*aspect/2;camera.top=camH/2;camera.bottom=-camH/2;camera.position.set(p.x,105,p.z);camera.lookAt(p.x,0,p.z);camera.updateProjectionMatrix();
+  updateUI();paintMini()
+ }
+ renderer.render(scene,camera)
+}
+function setOverviewCamera(){const aspect=innerWidth/innerHeight,viewW=Math.max(W,H*aspect),viewH=viewW/aspect;camera.left=-viewW/2;camera.right=viewW/2;camera.top=viewH/2;camera.bottom=-viewH/2;camera.position.set(0,105,0);camera.lookAt(0,0,0);camera.updateProjectionMatrix()}
+function onResize(){renderer.setSize(innerWidth,innerHeight);if(!running)setOverviewCamera()}
+addEventListener('resize',onResize);
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;if(k==='enter'&&!running)startRace()});
+document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+document.querySelectorAll('.touch button').forEach(b=>{
+ const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(type=>b.addEventListener(type,()=>keys[k]=false))
+});
+el('startBtn').onclick=startRace;el('againBtn').onclick=()=>{resetRace();startRace()};el('resetBtn').onclick=resetRace;
+el('carSelect').addEventListener('change',e=>setPlayerTexture(e.target.value));
+el('fullBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+Promise.all([loadImage(MAP_FILE),...Object.values(CARS).map(c=>loadImage(c.file))]).then(([map,...carImgs])=>{
+ const mapTex=new THREE.Texture(map);mapTex.encoding=THREE.sRGBEncoding;mapTex.anisotropy=renderer.capabilities.getMaxAnisotropy();mapTex.needsUpdate=true;
+ const plane=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:mapTex,toneMapped:false}));plane.rotation.x=-Math.PI/2;plane.position.y=0;plane.renderOrder=0;scene.add(plane);
+ const tileOrder=[[0,0],[0,1],[1,0],[0,2],[1,1],[0,3],[1,2],[1,3]];
+ for(const [row,col] of tileOrder){const name=TILE_DIR+'interlagos_r'+row+'_c'+col+'.png';loadImage(name).then(img=>{const tex=new THREE.Texture(img);tex.encoding=THREE.sRGBEncoding;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;const tile=new THREE.Mesh(new THREE.PlaneGeometry(W/4+.012,H/2+.012),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));tile.rotation.x=-Math.PI/2;tile.position.set(-W/2+(col+.5)*W/4,.015,-H/2+(row+.5)*H/2);tile.renderOrder=1;scene.add(tile)}).catch(err=>console.warn(err))}
+ Object.keys(CARS).forEach((key,i)=>textures[key]=makeCarTexture(carImgs[i]));
+ player=makeVehicle(textures.white,1);
+ const rivals=['monster','redbull','safety','white'];opponents=rivals.map((id,i)=>makeVehicle(textures[id],i===3?.92:1));
+ opponents.forEach((c,i)=>{c.distance=-(i+1)*.009;c.lane=[-1.0,1.0,-1.8,1.8][i]});
+ setOverviewCamera();
+ paintMini();updateUI();window.__gameReady=true;el('bootFallback').classList.add('hidden');document.body.classList.add('ready');requestAnimationFrame(frame)
+}).catch(err=>{console.error(err);el('bootStatus').textContent='Erro: '+err.message+' · mantenha este HTML junto às imagens.';el('menu').innerHTML='<div class="eyebrow">Falha ao carregar</div><h1>ASSETS NÃO ENCONTRADOS</h1><p>'+err.message+'<br>Deixe este HTML na mesma pasta das imagens do circuito e dos carros e abra novamente.</p>'});
+})();
+</script>
+</body></html>
