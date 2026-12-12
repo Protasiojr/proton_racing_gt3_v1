@@ -206,3 +206,11 @@ O módulo é carregado antes de `js/game.js`. O controle de corrida informa a du
 - Preservar IDs únicos usados pelo JavaScript, os estados CSS `hidden`/`d-none`, controles existentes e usabilidade em telas estreitas.
 - Preservar nomes de assets, inclusive espaços e acentos, e os arquivos locais necessários ao funcionamento offline.
 - Atualizar esta memória ao alterar funcionalidades, regras, correções relevantes ou limitações verificadas. Registrar separadamente comportamento implementado, resultados de testes e pendências.
+
+## Preparação do histórico para GitHub em 12/12/2026
+
+- O histórico original foi preservado em um bundle completo na pasta pai, com nome iniciado por `proton_racing_gt3_v1-historico-original-20261212-153221`. O bundle foi verificado antes da reorganização.
+- A branch `main` usa como base o primeiro commit sem perfis `.browser-check*` e sem a versão antiga do HTML que ultrapassava 100 MiB.
+- A branch `codex/atualizacoes-game-sfx` contém as atualizações posteriores, incluindo o HTML independente atual, abaixo desse limite. Os arquivos atuais do jogo foram preservados.
+- A reorganização altera os identificadores dos commits. Referências internas do Codex foram mantidas localmente e não devem ser publicadas.
+- Enviar somente as branches de trabalho necessárias. Evitar `git push --mirror` ou `git push --all` durante a publicação.
