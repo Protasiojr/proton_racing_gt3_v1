@@ -40,3 +40,83 @@
 .maphead{align-items:center}.map-zoom{display:flex;align-items:center;gap:5px;letter-spacing:0}.map-zoom>span{min-width:22px;text-align:center;color:#d8e0e5}.map-zoom button{display:grid;place-items:center;width:24px;height:24px;padding:0;border:1px solid #ffffff40;border-radius:6px;background:#111820;color:#fff;font:700 16px system-ui;pointer-events:auto;cursor:pointer}.map-zoom button:disabled{opacity:.35;cursor:default}.map-zoom button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}.mapbox #minimap{pointer-events:auto;touch-action:pan-y}@media(max-width:700px){.map-zoom button{width:28px;height:28px}.map-zoom{gap:4px}}
 
 .race-drone-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}.race-drone-layer[hidden],.race-drone[hidden],.race-drone-shadow[hidden]{display:none!important}.race-drone{position:absolute;height:auto;max-width:none;pointer-events:none;user-select:none;transform-origin:center;will-change:transform;z-index:1}.race-drone-shadow{position:absolute;pointer-events:none;transform:translate(-50%,-50%) rotate(-30deg);border-radius:50%;background:radial-gradient(ellipse,#0009,transparent 70%)}
+
+#forecast{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;margin:16px 0}
+#forecast article{padding:16px;background:#101c29;border:1px solid #35495a;border-radius:12px;color:#ecf5ff;font-size:14px}
+#forecast strong{color:#66e4ce}
+#forecast dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin:14px 0}
+#forecast dt{font-size:12px;color:#a8bbce;font-weight:500}
+#forecast dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+#trackLive{display:block;color:#bbcfdf;font-size:11px;line-height:1.35;white-space:normal}
+
+/* Reserve o rodapé para os comandos de toque e deixe o centro da pista livre. */
+@media(max-width:700px){
+ .hud .brand,.hud .help{display:none}
+ .hud .stats{top:8px;left:8px;right:auto;gap:4px}
+ .hud .stat{padding:6px;min-width:0}
+ .hud .stat b{font-size:13px}
+ .hud .speed{top:8px;right:8px;left:auto;bottom:auto;width:108px;padding:6px 8px}
+ .hud .speed b{font-size:21px}
+ .hud .speed small{font-size:7px}
+ .hud .speedline{gap:4px}
+ .hud .speed .gear{font-size:12px}
+ .hud .mapbox{top:68px;left:auto;right:8px;width:calc(52vw - 12px);padding:6px}
+ .hud .maphead{flex-wrap:wrap;gap:3px}
+ .hud .maplegend span{display:none}
+ .hud .leaderboard{top:68px;left:8px;width:calc(48vw - 12px);max-height:min(21dvh,172px)}
+ .hud .touch{bottom:56px;left:10px;right:10px}
+ .hud .touch button{width:clamp(44px,13vw,54px);height:48px}
+ .hud .actions{bottom:8px}
+ .hud .vehicle-lights,.hud .tyre-hud{bottom:116px;width:calc(50vw - 12px);max-width:none;max-height:30dvh;overflow:auto}
+ .hud .tyre-hud{right:8px}
+ .hud .vehicle-lights{left:8px}
+ .hud .light-buttons .btn{flex:1;padding:6px 3px;letter-spacing:0}
+ .hud .race-control{top:63px}
+ .hud:has(.race-control:not(.hidden)) .leaderboard,.hud:has(.race-control:not(.hidden)) .mapbox{visibility:hidden}
+}
+@media(max-width:700px) and (max-height:760px){
+ .hud .tyre-wear-bars{grid-template-columns:1fr 1fr;gap:3px}
+ .hud .tyre-wheel{grid-template-columns:12px 1fr 24px;gap:2px}
+ .hud #trackLive{font-size:9px}
+ .hud .tyre-hud,.hud .vehicle-lights{max-height:24dvh}
+ .hud .tyre-hud .btn{position:sticky;bottom:0;background:#19242f}
+}
+@media(max-height:560px){
+ .hud .leaderboard,.hud .help,.hud .brand{display:none}
+ .hud .mapbox{top:70px;bottom:auto;left:8px;right:auto;width:150px;max-height:32dvh;overflow:auto}
+ .hud .speed{top:8px;bottom:auto;left:8px;right:auto;width:125px;padding:6px}
+ .hud .speed b{font-size:22px}
+ .hud .stats{top:8px;left:auto;right:8px}
+ .hud .vehicle-lights,.hud .tyre-hud{bottom:65px;width:154px;max-height:35dvh;overflow:auto}
+ .hud .vehicle-lights{left:8px}
+ .hud .tyre-hud{right:8px;display:flex;flex-direction:column}
+ .hud .tyre-hud .btn{order:-1;margin:0 0 4px}
+ .hud .touch{display:flex;bottom:8px;left:8px;right:8px}
+ .hud .actions{bottom:9px;left:50%;transform:translateX(-50%) translateY(-55px)}
+ .hud .race-control{top:65px;max-width:48vw;max-height:32dvh;overflow:auto}
+}
+
+/* Áudio da corrida */
+.sound-options{margin-top:12px;padding:12px 14px;border:1px solid #ffffff20;border-radius:12px;background:#111920}
+.sound-title,.sound-volume,.sound-demo{display:flex;gap:10px;align-items:center}
+.sound-title{justify-content:space-between}
+.sound-title h2{margin:0;font-size:14px;font-weight:750;color:#f2f5f7}
+.sound-title i{color:var(--lime);margin-right:6px}
+.sound-options .btn{white-space:nowrap;padding:8px 10px;letter-spacing:.04em}
+.sound-options #soundToggle[aria-pressed=true],.sound-demo .btn,#soundBtn[aria-pressed=true]{color:var(--lime);border-color:#d9ff3f52}
+.sound-volume{margin:10px 0;color:#dae0e6;font-size:12px}
+.sound-volume input{flex:1;min-width:0;accent-color:var(--lime);cursor:pointer}
+.sound-volume output{width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.sound-selects{display:grid;grid-template-columns:2fr 3fr;gap:12px}
+.sound-options .selectWrap{min-width:0;margin:0}
+.sound-demo select{min-width:0;flex:1}
+.sound-demo .btn{min-height:40px}
+.sound-options small{display:block;margin-top:8px;color:#acb7c3;font-size:11px}
+.actions #soundBtn{padding:7px 12px;font-size:15px;line-height:1}
+@media(max-width:560px){
+ .sound-selects{grid-template-columns:1fr;gap:8px}
+ .sound-options{padding:10px}
+ .sound-options .btn{font-size:10px}
+ .actions #soundBtn{padding:6px 10px}
+}
+

@@ -21,11 +21,16 @@ function createRaceDrones(api){
  function update(dt){
   if(!api.enabled()||!api.running()||dt<=0)return;const p=api.player(),unit=api.worldPerMeter();
   for(const drone of drones){if(!drone.segment)continue;drone.clock+=dt;const segment=drone.segment,inside=wrap(p.t-segment.startT)<=segment.span,pass=Math.floor(p.progress-segment.startT+1e-6),route=api.at(p.t),forward=p.vx*Math.sin(route.angle)+p.vz*Math.cos(route.angle),available=!p.inPit&&!p.retired;
-   if(drone.state==='waiting'&&inside&&available&&forward>.05&&drone.lastPass!==pass){drone.state='following';drone.lastPass=pass}
+   // A new pass can interrupt the return flight, even before home is reached.
+   if(drone.state!=='following'&&inside&&available&&forward>.05&&drone.lastPass!==pass){drone.state='following';drone.lastPass=pass}
    if(drone.state==='following'&&(!inside||!available))drone.state='returning';
    let tx=drone.home.x,tz=drone.home.z;
    if(drone.state==='following'){const lane=api.at(p.t,18*api.carScale());tx=p.x+lane.x-route.x+Math.sin(p.angle)*7*api.carScale();tz=p.z+lane.z-route.z+Math.cos(p.angle)*7*api.carScale()}
-   if(drone.state!=='waiting'){const dx=tx-drone.x,dz=tz-drone.z,distance=Math.hypot(dx,dz),maxSpeed=drone.state==='following'?Math.max(110*unit,Math.hypot(p.vx,p.vz)*1.3):85*unit,desiredSpeed=Math.min(maxSpeed,distance*4),factor=1-Math.exp(-6*dt),desiredX=distance>0?dx/distance*desiredSpeed:0,desiredZ=distance>0?dz/distance*desiredSpeed:0;
+   if(drone.state!=='waiting'){const dx=tx-drone.x,dz=tz-drone.z,distance=Math.hypot(dx,dz),following=drone.state==='following',maxSpeed=following?Math.max(110*unit,Math.hypot(p.vx,p.vz)*1.6):85*unit,factor=1-Math.exp(-(following?12:6)*dt);
+    // Match the car velocity while correcting position, so speed does not create a permanent trailing gap.
+    let desiredX=following?p.vx+(dx-p.vx*dt)*8:dx*4,desiredZ=following?p.vz+(dz-p.vz*dt)*8:dz*4;
+    const desiredSpeed=Math.hypot(desiredX,desiredZ);
+    if(desiredSpeed>maxSpeed){desiredX*=maxSpeed/desiredSpeed;desiredZ*=maxSpeed/desiredSpeed}
     drone.vx+=(desiredX-drone.vx)*factor;drone.vz+=(desiredZ-drone.vz)*factor;drone.x+=drone.vx*dt;drone.z+=drone.vz*dt;
     const heading=drone.state==='following'?p.angle:Math.atan2(drone.vx,drone.vz);if(Math.hypot(drone.vx,drone.vz)>.1)drone.angle+=angleDelta(heading,drone.angle)*(1-Math.exp(-5*dt));
     if(drone.state==='returning'&&distance<unit*.3&&Math.hypot(drone.vx,drone.vz)<unit){drone.state='waiting';drone.x=drone.home.x;drone.z=drone.home.z;drone.vx=drone.vz=0}

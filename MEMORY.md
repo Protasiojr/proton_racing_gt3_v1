@@ -1,25 +1,208 @@
 # Memória do projeto
 
-## Resumo
+Última revisão em 12/12/2026, baseada nos arquivos-fonte e nas verificações descritas abaixo.
 
-Jogo de corrida de navegador com duas pistas selecionáveis: Interlagos e o Circuito Modular GT, montado a partir das imagens de peças em `assets/pista/pecas/`. A renderização usa Three.js, e a interface está em português do Brasil. O projeto mantém os arquivos-fonte e um HTML independente.
+## Visão geral e fontes
 
-## Estado atual
+Jogo de corrida em navegador, com interface em português do Brasil, Three.js, Bootstrap e Bootstrap Icons locais. Funciona pelas fontes servidas por HTTP e pelo HTML independente. Os arquivos de texto devem permanecer em UTF-8.
 
-- O menu lateral tem as seções **Carros**, **Circuitos** e **Corrida**. A seleção de pintura atualiza a prévia e a textura do carro do jogador.
-- O menu **Circuitos** permite selecionar Interlagos ou Circuito Modular GT. A escolha atualiza o traçado de corrida, a textura do mapa, a máscara de asfalto, o minimapa e a prévia.
-- O Circuito Modular GT tem 15 curvas, 3 segmentos de reta longa, 2 segmentos de reta curta e 1 retorno. `createTrackMap()` em `js/game.js` compõe seu mapa usando as quatro imagens de `assets/pista/pecas/`; Interlagos usa o mapa e os pontos alinhados de `assets/pista/`.
-- O jogo tem 12 pinturas. A corrida usa dois competidores de cada pintura, além do carro do jogador: 24 competidores e 25 carros no total.
-- O jogador larga na última posição.
-- Controles: W/↑ acelera, S/↓ dá ré, A/D ou setas viram, Espaço aciona o freio de mão, P pausa, R reposiciona e C alterna a câmera.
-- A câmera que acompanha o jogador usa enquadramento 20% mais fechado que o valor inicial; o menu e a visão geral do circuito mantêm o enquadramento completo.
-- Poeira e marcas de pneus foram reforçadas. Fumaça branca aparece nas rodas durante frenagens que deixam marcas no asfalto. As partículas de fumaça dos freios usam o mesmo tamanho, opacidade, duração e densidade da poeira; a emissão cresce gradualmente até o máximo após 1 segundo de freio contínuo.
-- Bootstrap e Bootstrap Icons, incluindo as fontes dos ícones, são arquivos locais para permitir uso offline.
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `index.html` | Menu, HUD, seletores, controles e carregamento dos módulos |
+| `css/style.css` | Interface, responsividade, chuva e elementos visuais dos drones |
+| `js/game.js` | Integração dos sistemas, pistas, física, IA, câmera, iluminação, efeitos e HUD |
+| `js/race-control.js` | Safety Car, neutralização, fila, retardatários, punições e serviço de boxes |
+| `js/vehicle-damage.js` | Danos de luzes, pneus, motor e carroceria |
+| `js/tyre-system.js` | Compostos, aderência, desgaste, previsão e escolhas de pneus da IA |
+| `js/race-audio.js` | Síntese, prévias e mistura espacial dos efeitos de corrida |
+| `js/drone-system.js` | Detecção dos trechos, acompanhamento e retorno dos drones |
+| `tools/build-game.cjs` | Empacotamento da versão independente |
+| `interlagos_gt_racing.html` | Arquivo gerado, sem edição manual |
+| `AGENTS.md` | Instruções operacionais do projeto |
 
-## Fontes e versão independente
+`archive/` e `templates/` são referências antigas. Bibliotecas minificadas de terceiros não devem receber alterações para implementar funcionalidades do jogo.
 
-- `index.html`, `css/style.css` e `js/game.js` são as fontes da interface e da lógica do jogo.
-- `tools/build-game.cjs` incorpora as bibliotecas locais, os arquivos da pasta `assets/` e as fontes no `interlagos_gt_racing.html`.
-- Edite as fontes e reconstrua o HTML independente com `node tools/build-game.cjs`; não faça alterações manuais persistentes no HTML gerado.
-- Se adicionar uma imagem usada pelo jogo, atualize também o mapa de arquivos em `tools/build-game.cjs`.
-- `README.md` contém instruções para servir a versão-fonte. `AGENTS.md` contém as regras operacionais para futuras alterações.
+## Circuitos e grid
+
+- Existem três circuitos selecionáveis. Proton Park é o padrão, sujeito à preferência salva do usuário.
+- Proton Park usa `assets/pista/proton_park_v2.svg` e `assets/pista/proton-park-route.json`, com sentido horário. O SVG fornece geometria do grid, linha de chegada, circulação dos boxes e 24 colchetes de parada.
+- Interlagos usa a imagem inteira do mapa local e `assets/pista/track-aligned.json`.
+- Circuito Modular GT compõe o mapa com quatro imagens de `assets/pista/pecas/`. Tem 15 curvas, três segmentos de reta longa, dois de reta curta e um retorno.
+- A troca de pista atualiza traçado, escala, mapa, máscara de asfalto, minimapa, prévia, boxes, cones e iluminação.
+- São 12 pinturas, com dois carros por pintura, totalizando **24 carros de competição, incluindo o player**. O player disputa contra 23 adversários e larga por último.
+- Pinturas disponíveis incluem branco, verde, azul, vermelho, preto, laranja, roxo, ciano, rosa, Monster Energy, Red Bull e amarelo escuro.
+- O número do carro pode ser escolhido entre 00 e 99 ou sorteado. Cada largada atribui números únicos aos 24 carros.
+- O nick aceita até 20 caracteres e usa Player quando vazio.
+- O menu permite de 1 a 99 voltas, com três como valor inicial.
+- A categoria Apoio lista Safety Car, caminhão de reboque e duas vans médicas. O Safety Car é instanciado na corrida e não ocupa vaga do grid. A presença dos outros veículos no catálogo não significa que tenham circulação autônoma implementada.
+
+## Menu, HUD e controles
+
+- O menu tem as seções Carros, Circuitos e Corrida. Carros oferece as categorias Competição e Apoio.
+- A seleção de pintura atualiza a prévia, a textura do player e a distribuição dos adversários, preservando dois carros por equipe.
+- O HUD exibe volta, posição, tempo, velocidade, marcha, pneus por roda, condições da pista, luzes, danos e mensagens do controle de corrida.
+- A classificação mostra os 24 pilotos com posição, cor, nick/número e indicação de abandono.
+- O minimapa usa as posições reais, identifica o player e oferece zoom de 1× a 16×. A ampliação permite distinguir números de carros agrupados.
+- A câmera ortográfica acompanha o player. C alterna para a visão geral. O enquadramento de acompanhamento mantém o fator de aproximação de 0,8.
+- Preferências de pintura, número, nick, pneus, clima, pista, voltas e horário são salvas em localStorage, na chave `proton-racing-gt3-settings-v1`.
+- WASD ou setas dirigem. W/↑ acelera, S/↓ dá ré, A/D ou setas laterais esterçam e Espaço aciona o freio de mão.
+- P pausa, R reposiciona, C alterna câmera, L alterna faróis, H alterna alerta/limitador manual de 80 km/h, T abre a troca de pneus e B solicita cumprimento de punição.
+- Enter inicia a corrida quando permitido. Há botões de reinício, tela cheia, faróis, alerta e serviço.
+- Controles de toque incluem direção, aceleração/ré e freio de mão.
+- Perder o foco pausa a corrida e limpa as teclas pressionadas. Campos de texto e seletores têm tratamento para evitar comandos de direção durante edição.
+- R preserva os danos, acrescenta três segundos ao tempo e fica bloqueado nos boxes, com motor quebrado e fora dos estados permitidos.
+
+## Condições da pista, horário e pneus
+
+- Climas disponíveis são Sol, Nublado, Chuva, Sol → Chuva e Chuva → Sol.
+- As transições ocorrem quando o líder alcança 50% da distância programada. O progresso climático é monotônico.
+- Horários selecionáveis são Dia, Entardecer e Noite. A previsão apresenta largadas às 14h, 18h e 20h, respectivamente.
+- No entardecer, a iluminação passa gradualmente para a noite em 60 segundos de corrida. Faróis são acionados ao entrar no estado noturno.
+- `trackConditions()` gera temperatura do ar e do asfalto, vento, umidade, intensidade da chuva, visibilidade e condição seca/quente/molhada/encharcada.
+- A amostra aleatória é criada por carregamento da página. Os dados são armazenados por combinação de clima e horário e permanecem estáveis durante os ajustes do menu e reinícios na mesma página.
+- A previsão em Circuitos mostra a largada e, quando aplicável, o estado após 50% da prova, com aderência, desgaste e vida estimada dos pneus selecionados.
+- Temperatura do asfalto e clima afetam aderência e desgaste. Visibilidade altera o contraste da renderização. Vento e umidade são informativos, sem forças físicas próprias.
+- O estado da pista muda pelo clima escolhido. Não existe simulação gradual de água acumulada, secagem ou temperatura ao longo das voltas.
+- O horário da previsão usa a seleção do menu. A passagem visual de entardecer para noite não recalcula essa seleção.
+- Há pneus Seco e Molhado, combinados com Rápido, Médio ou Durável.
+
+| Tipo | Aderência-base no seco | Aderência-base na chuva | Desgaste-base no seco | Desgaste-base na chuva |
+| --- | --- | --- | --- | --- |
+| Seco | 95% | 20% | 1× | 2× |
+| Molhado | 50% | 65% | 3× | 1× |
+
+Os valores finais consideram os fatores ambientais. No nublado, a aderência recebe fator-base de 0,96, além do ajuste por asfalto frio. Asfalto quente aumenta desgaste. A chuva utiliza os valores-base de chuva.
+
+| Composto | Vida nominal sobre a distância total | Bônus nominal com pneus novos |
+| --- | --- | --- |
+| Rápido | 33% | +90% |
+| Médio | 50% | +70% |
+| Durável | 80% | +50% |
+
+- Os bônus participam do desempenho. A aceleração e o teto de velocidade também consideram a tração, portanto o bônus nominal não garante o mesmo ganho final em qualquer clima.
+- O desgaste usa a distância percorrida. Parado ou pausado, o carro não consome pneus.
+- O HUD mostra vida restante DE, DD, TE e TD. Desgaste e furos reduzem a aderência. A estimativa de voltas depende da duração da prova e do clima.
+- A IA escolhe o tipo adequado ao clima e solicita trocas com vida mínima de até 15%, furo ou tipo inadequado.
+- Veículos de apoio não usam o sistema de compostos da competição.
+
+## Boxes individuais do Proton Park
+
+- Cada uma das 12 equipes possui dois boxes, totalizando 24 vagas.
+- `pitLane.forCar(car)` atribui a vaga pela pintura e pela ordem dos carros da equipe. Cada percurso possui seu próprio `stopF`, calculado no centro do colchete, e seu ponto de retorno seguro.
+- Cada colchete tem um marcador circular central com o número do carro, fundo escuro, número branco e aro na cor da equipe.
+- Os marcadores são atualizados na criação dos boxes, troca de pintura e atribuição dos números na largada. São posicionados no chão e podem ficar cobertos pelo carro estacionado.
+- Cada vaga possui um bastão de sinalização elevado após o colchete, com sombra no chão. Mostra vermelho durante o serviço e verde na liberação, voltando ao estado apagado após a passagem.
+- A circulação usa a faixa própria dos boxes. A entrada simultânea de carros em vagas distintas e o serviço independente por vaga são suportados.
+- T abre o planejamento da troca e pausa a corrida durante a escolha. A confirmação solicita serviço, e o player dirige até a entrada.
+- Ao entrar, a condução fica automática. A parada exige oito segundos completos para a troca.
+- Havendo punição, cumpre dez segundos primeiro e oito segundos de troca depois.
+- A troca restaura os quatro pneus e remove danos/furos dos pneus, preservando motor, luzes e carroceria.
+- O sistema aguarda espaço seguro para voltar à pista. Aceleração e reposicionamento não encurtam a parada.
+- Interlagos e Circuito Modular usam o percurso genérico de boxes, sem os 24 colchetes individuais do Proton Park.
+
+## Safety Car e regras de corrida
+
+- Uma colisão com aproximação de pelo menos 12 km/h registra o incidente. Carro envolvido e imobilizado no asfalto por um segundo pode acionar o Safety Car. Estacionar sem acidente não o aciona.
+- O Safety Car parte de uma posição de espera próxima à saída dos boxes, com aceleração de saída de 18 m/s² e teto de 80 km/h.
+- Possui giroflex vermelho/azul alternado, quatro flashes brancos em sequência dupla, faróis e luzes de freio.
+- Na pista, aguarda a formação da fila a 35 km/h por até 20 segundos. A primeira posição da fila é reservada ao líder elegível. Depois conduz a 80 km/h.
+- O recolhimento ocorre na primeira entrada dos boxes após a saída, limitando o percurso na pista a no máximo uma volta. Não há exigência de completar uma volta.
+- Aproximadamente 15% de volta antes dessa entrada, muda para `inThisLap`, apaga os flashes e informa o recolhimento no HUD.
+- Fila incompleta, retardatários ainda recuperando volta e incidentes pendentes não adiam a entrada do Safety Car nos boxes.
+- Incidentes pendentes continuam impedindo a bandeira verde, mesmo depois do recolhimento.
+- Uma nova colisão durante o recolhimento não reinicia o percurso do Safety Car.
+- Carros alcançando a fila ficam com velocidade liberada. Ao entrar na fila, recebem limitador automático de 80 km/h.
+- H não cancela o limite imposto pela neutralização. Ultrapassar o Safety Car depois de entrar na fila também não remove o limite.
+- Retardatários recebem autorização para passar, recuperar voltas e retornar ao fim da fila. A autorização pode se repetir se ainda houver uma volta ou mais de atraso.
+- A IA usa uma faixa lateral durante a passagem autorizada. Ao reintegrar o carro, a ordem é atualizada para colocá-lo no fim da fila.
+- Ultrapassagem irregular abre 15 segundos para devolver a posição. Expirado o prazo, aplica parada de dez segundos.
+- Posições ganhas durante serviço nos boxes são tratadas pela ordem real de retorno. Uma infração anterior na pista continua sujeita a punição.
+- Veículos parados por incidente podem ser recuperados após dez segundos. Motor quebrado resulta em retirada e abandono.
+- A relargada exige o Safety Car recolhido, ausência de incidentes pendentes e passagem do líder de relargada pela linha. Há tratamento para líder indisponível por abandono ou entrada nos boxes.
+- Pausa congela os temporizadores e o movimento.
+
+## Danos, colisões e efeitos
+
+A severidade considera a velocidade relativa de aproximação na direção do impacto e o uso do freio pelo carro identificado como causador.
+
+| Severidade | Sem freio, a partir de | Com freio, a partir de |
+| --- | --- | --- |
+| Baixa | 90 km/h | 120 km/h |
+| Média | 140 km/h | 180 km/h |
+| Alta | 190 km/h | 220 km/h |
+
+- Abaixo do limite de dano baixo, o impacto não gera dano pelo módulo.
+- Qualquer nível quebra a luz do canto atingido. Farol, lanterna, freio e alerta daquele canto deixam de emitir luz.
+- Dano médio incrementa o contador da roda atingida. O primeiro impacto causa puxada lateral e o segundo fura o pneu, triplica a puxada e gera faíscas durante o movimento.
+- Dano alto incrementa o motor. Os dois primeiros impactos produzem fumaça branca, e o terceiro quebra o motor, com fumaça preta, fogo e perda de tração.
+- O motor quebrado desacelera gradualmente antes do recolhimento. A velocidade do impacto participa dessa desaceleração.
+- Contato contínuo não acumula impactos. É necessário separar os carros por pelo menos 0,25 segundo para novo registro.
+- A carroceria acumula marcas escuras e riscos na região atingida, incluindo frente, traseira, laterais e cantos. O efeito visual usa máscara de textura, acompanha a rotação do carro e satura com impactos repetidos.
+- Trocar pneus preserva marcas da carroceria. Reiniciar limpa os danos.
+- Danos de competição não são aplicados aos veículos de apoio.
+- A física usa colisões orientadas dos veículos. A IA verifica asfalto, carros à frente e faixas de ultrapassagem.
+- Poeira é emitida fora do asfalto. Frenagens fortes geram marcas e fumaça branca, cuja emissão cresce até o máximo após um segundo de frenagem contínua.
+- Cones possuem colisão leve, impulso, deslizamento com atrito, rotação e queda, sem se comportarem como barreiras rígidas.
+- Os cones são distribuídos nas curvas, com imagens distintas por categoria, evitando o asfalto e as zebras na montagem do Proton Park.
+- Cones têm sombra de contato e sombra direcional. A iluminação considera dia, entardecer, chuva e postes próximos à noite.
+- O ambiente possui postes, faróis, lanternas, luzes de freio, alerta e mudanças de tonalidade por horário e clima.
+
+## Drones
+
+- Ativos no Proton Park. O branco acompanha o player no trecho superior da reta dos boxes e o preto no trecho inferior.
+- Os trechos são detectados pela geometria da pista, incluindo a curva anterior à reta.
+- Imagens GIF animadas locais ficam em `assets/drones/`, com projeção sobre a pista e sombras.
+- Cada drone espera, acompanha e retorna ao ponto inicial. Só segue o player em movimento para a frente, fora dos boxes e sem abandono.
+- O acompanhamento mantém deslocamento lateral e posição à frente do carro, com suavização de direção e velocidade.
+- A correção recente adiciona a velocidade do player ao controle de posição e compensa o passo de tempo, reduzindo o atraso em alta velocidade.
+- Uma passagem de outra volta pode interromper o retorno à base. Não é mais necessário terminar o retorno para acompanhar novamente.
+- A lógica compartilhada beneficia os dois drones. A pausa congela o voo e trocar/reiniciar a pista recalcula os trechos.
+
+## Efeitos sonoros
+
+Em **Corrida → Efeitos sonoros**, escolha o timbre GT3 normal ou Turbo, ajuste o volume e use **Ouvir** para experimentar uma das 17 prévias. **M** ou o botão de alto-falante alterna o som. O volume inicial é 60%. As preferências ficam salvas no navegador.
+
+- O áudio é sintetizado localmente pela Web Audio API. O timbre é inspirado no GT3 e não usa gravações do Porsche. Turbo é uma opção sonora, sem efeito no desempenho. A marcha exibida e a do áudio usam a mesma regra.
+- A mistura prioriza o jogador, até três adversários próximos e o Safety Car quando ativo. Distância e posição horizontal controlam intensidade e distribuição estéreo.
+- A rotação acompanha a velocidade, marcha e aceleração. Danos no motor produzem falhas e cortes nas trocas. Na pane, entram os sons de fogo. Frenagem, pneu furado e atrito do aro no asfalto dependem do movimento.
+- As três intensidades de impacto acompanham os danos. Contatos leves também podem produzir som. Estilhaços e perda de ar são disparados na quebra de luz e na perfuração da roda.
+- Os dois drones no Proton Park emitem som de hélices e um bipe duplo com pausa nas proximidades.
+- O recolhimento mais próximo simula a operação de apoio pelo som. Incidentes comuns usam trator. Em impacto alto ou pane, entram guincho e ambulância. A sequência inclui aproximação, aviso de ré e hidráulica para o trator ou guincho, além de motor de van e sirene para a ambulância. Esses veículos de apoio não ganharam movimentação visual.
+- A pausa, o planejamento de pneus, o reinício, a bandeirada e a ocultação da aba interrompem os efeitos. Se a Web Audio API não estiver disponível, o jogo continua sem som.
+
+O módulo é carregado antes de `js/game.js`. O controle de corrida informa a duração do recolhimento por `recoveryAge`. O sistema de danos informa o resultado de cada impacto por `onImpact`, incluindo os eventos de quebra de luz e furo. A rotina `node tools/verify-audio-browser.cjs` mede o sinal das prévias, a troca de marcha, a batida, as preferências, a pausa e a liberação das fontes de áudio no Chrome.
+
+## Correções registradas
+
+- Corrigida nesta memória a contagem antiga de 25 carros. O total é 24, incluindo o player.
+- Registrados Proton Park, escolhas de voltas/horário, persistência, identificação do piloto, minimapa e classificação.
+- Registradas previsão automática, condições ambientais, desgaste por roda e estratégia de troca.
+- Os testes de parada dos boxes deixaram de exigir `f === 0.45` no Proton Park. Agora usam o `stopF` da vaga atribuída.
+- Os prazos de aproximação/saída desses testes passaram a considerar a extensão real do percurso. A falha de parada investigada vinha dessas expectativas antigas.
+- O Safety Car deixou de exigir uma volta completa e de perseguir o grupo a até 200 km/h. O teste de navegador da sessão mediu aproximadamente 0,813 volta no Proton Park.
+- Incluídos os marcadores de número dos boxes e a correção de atraso/reativação dos drones.
+- Registrados bastões dos boxes, danos de carroceria e valores atuais de severidade encontrados nas fontes.
+
+## Auditoria de 12/12/2026
+
+- O grid de Interlagos e do Modular usa o tamanho dos carros, o asfalto disponível e a colisão entre posições. O Proton Park mantém o grid do SVG. Nos três circuitos, o jogador larga em 24º e os 24 carros começam no asfalto sem contato.
+- A resistência ao rolamento não inverte o sentido do veículo ao parar. A força motriz diminui em alta velocidade fora do asfalto. A velocidade ainda depende do composto e da aderência.
+- Um motor quebrado pode parar depois da janela de quatro segundos do acidente. Na pista, a imobilização continua elegível para o Safety Car. Fora do asfalto, o carro parado é recolhido após dez segundos sem acionar uma nova neutralização.
+- A classificação posiciona os abandonos no fim. A chegada é reavaliada quando uma pendência é resolvida após cruzar a linha. O HUD do resultado é atualizado antes de exibir a posição.
+- O HUD distingue troca agendada, punição, troca em andamento e serviço concluído. Acentos, símbolos, contador inicial e distribuição dos comandos de toque foram corrigidos.
+- O pacote independente usa as rotas JSON pelo mapa de assets. A prévia da garagem usa o mesmo recurso da pintura selecionada. O empacotador sinaliza referências externas em imagens, scripts e links HTML.
+- Foram retirados 82 perfis temporários do Chrome e 22 recursos gráficos sem uso. Os testes usam uma pasta temporária exclusiva e a removem ao terminar. O arquivo de recuperação dos recursos está na pasta pai do projeto.
+- As expectativas de danos foram corrigidas nos testes e no README. A verificação de carroceria isola as marcas da pintura do brilho do vidro quebrado. A verificação de três carros isola o trio para não contar colisões de adversários distantes.
+- Passaram seis verificadores de lógica, 14 de navegador e os modos geral, pista, largura e efeitos. O teste dos circuitos foi repetido por HTTP e com o HTML isolado.
+- O relatório [RELATORIO_AUDITORIA.md](RELATORIO_AUDITORIA.md) detalha as correções, a limpeza e os limites da validação.
+
+## Executar, gerar e manter
+
+- Para servir as fontes, executar `py -m http.server 8000` na raiz e abrir `http://localhost:8000`.
+- Para gerar o arquivo independente, executar `node tools/build-game.cjs`.
+- O empacotador incorpora CSS, bibliotecas, módulos do jogo, fontes dos ícones, imagens, SVG, JSON de traçado, pneus, cones, GIFs dos drones e bastão dos boxes.
+- Novos recursos precisam estar disponíveis no mapa de assets das fontes e no empacotador, conforme seu uso.
+- A versão offline foi regenerada após as últimas mudanças. Alterações exclusivamente na documentação dispensam reconstrução.
+- Preservar IDs únicos usados pelo JavaScript, os estados CSS `hidden`/`d-none`, controles existentes e usabilidade em telas estreitas.
+- Preservar nomes de assets, inclusive espaços e acentos, e os arquivos locais necessários ao funcionamento offline.
+- Atualizar esta memória ao alterar funcionalidades, regras, correções relevantes ou limitações verificadas. Registrar separadamente comportamento implementado, resultados de testes e pendências.

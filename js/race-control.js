@@ -3,7 +3,7 @@
 const wrap=t=>(t%1+1)%1;
 const delta=(a,b)=>{let d=a-b;if(d>.5)d--;if(d<-.5)d++;return d};
 function createRaceControl(api){
- const settings={limitKmh:80,safetyCruiseKmh:80,safetyCatchUpKmh:200,safetyPitExitKmh:80,safetyExitAcceleration:18,safetyStagingMeters:60,returnSeconds:15,stopSeconds:10,stoppedSeconds:1,recoverySeconds:10,minimumSafetyLaps:1};
+ const settings={limitKmh:80,safetyCruiseKmh:80,safetyWaitKmh:35,safetyWaitSeconds:20,safetyPitExitKmh:80,safetyExitAcceleration:18,safetyStagingMeters:60,returnSeconds:15,stopSeconds:10,stoppedSeconds:1,recoverySeconds:10,recallNoticeLaps:.15};
  let state;
  const now=()=>api.now(),length=()=>api.length(),gap=()=>api.carLength()+7;
  const speed=c=>Math.max(Math.abs(c.v),Math.hypot(c.vx,c.vz));
@@ -25,7 +25,7 @@ function createRaceControl(api){
  }
  function deploy(incident){
   if(state.phase==='idle'){
-   const order=[...api.cars].filter(c=>!c.inPit).sort((a,b)=>b.progress-a.progress),leader=order[0];
+   const order=[...api.cars].filter(c=>!c.inPit&&!c.retired).sort((a,b)=>b.progress-a.progress),leader=order[0];
    if(!leader)return;
    for(const c of api.cars){const t=c.inPit?c.t:api.nearest(c.x,c.z).t;c.controlTravel=leader.t-wrap(leader.t-t);c.controlLastT=t;c.queueLocked=false}
    state.order=order;state.ahead=order.slice(0,order.indexOf(api.player()));state.passed.clear();
@@ -35,8 +35,7 @@ function createRaceControl(api){
    state.phase='deploying';state.since=now();state.clearSince=null;state.queueHasFormed=false;
    Object.assign(sc(),{active:true,stayOnTrack:true,inPit:true,pitF:safetyStandbyF(),v:0,vx:0,vz:0,headlights:api.isNight()});api.positionPit(sc(),sc().pitF);
    notice('SAFETY CAR ACIONADO · Acidente com veículo parado',6);
-  }else if(['inThisLap','returning','restart'].includes(state.phase)){
-   state.phase=sc().inPit?'deploying':'active';sc().active=true;sc().stayOnTrack=true;state.clearSince=null;
+   state.trackStartTravel=null;state.trackEnteredAt=null;
   }
   if(incident&&!state.incidents.has(incident))state.incidents.set(incident,now());
   for(const c of api.cars){c.forcedLimiter=!state.joining.has(c);limit(c)}
@@ -45,11 +44,15 @@ function createRaceControl(api){
  function isStopped(c){return state.incidents.has(c)||holdAfterImpact(c)}
  function recoverIncidents(){
   for(const [c,since] of state.incidents){
-   if(kmh(c)>5||!api.onAsphalt(c)){state.incidents.delete(c);c.crashAt=-Infinity;c.stoppedFor=0;continue}
+   if(kmh(c)>5||(!api.onAsphalt(c)&&!c.damage?.engineBroken)){state.incidents.delete(c);c.crashAt=-Infinity;c.stoppedFor=0;continue}
    if(now()-since>=settings.recoverySeconds&&api.recover(c)){state.incidents.delete(c);c.crashAt=-Infinity;c.stoppedFor=0;c.queueLocked=false;state.order=state.order.filter(x=>x!==c);if(!c.retired){state.order.push(c);state.joining.add(c);c.forcedLimiter=false}state.waveBy.delete(c);state.ahead=state.ahead.filter(x=>x!==c);state.warning?.targets.delete(c);notice(c.retired?'MOTOR QUEBRADO · Veículo recolhido para fora da pista':c===api.player()?'VEÍCULO RECUPERADO · Retorne à fila':'Pista liberada pela equipe de apoio')}
   }
  }
  function approachSpeed(c,target,dt,acceleration=12){const old=c.v,maxChange=acceleration*api.worldPerMeter()*dt;c.v+=Math.max(-maxChange,Math.min(maxChange,target-c.v));c.v=Math.max(0,c.v);c.braking=c.v<old-.01;c.brakeIntensity=c.braking?1:0;return c.v}
+ function raceLeader(){
+  return state.order.filter(c=>!c.retired&&!c.inPit&&!isStopped(c)&&!state.waveBy.has(c))
+   .reduce((first,c)=>!first||c.progress>first.progress?c:first,null);
+ }
  function moveSafety(dt){
   const car=sc(),pit=api.pit();if(!car.active)return;
   if(['deploying','returning'].includes(state.phase)){
@@ -57,20 +60,24 @@ function createRaceControl(api){
    const end=state.phase==='deploying'?1:.45;car.pitF=Math.min(end,car.pitF+v*dt/pit.length);api.positionPit(car,car.pitF);
    if(car.pitF>=end){
     if(state.phase==='deploying'){
-     car.inPit=false;car.t=wrap(pit.exitT);const leader=state.order.find(c=>!c.inPit&&!state.incidents.has(c))||api.player();car.controlTravel=leader.controlTravel+delta(car.t,wrap(leader.controlTravel));car.v=settings.safetyCruiseKmh/3.6*api.worldPerMeter();state.trackStartTravel=car.controlTravel;state.trackEnteredAt=now();state.phase='active';
+     car.inPit=false;car.t=wrap(pit.exitT);const leader=raceLeader()||api.player();
+     car.controlTravel=leader.controlTravel+wrap(car.t-leader.t);
+     state.returnTravel=car.controlTravel+(wrap(pit.entryT-car.t)||1);
+     for(const c of state.waveBy.keys())c.controlTravel=car.controlTravel-wrap(car.t-c.t);
+     car.v=settings.safetyCruiseKmh/3.6*api.worldPerMeter();state.trackStartTravel=car.controlTravel;state.trackEnteredAt=now();state.phase='active';
     }else{car.active=false;car.inPit=false;car.v=0;car.pitF=safetyStandbyF();api.positionPit(car,car.pitF);state.phase='restart';notice('SAFETY CAR NOS BOXES · Aguarde a bandeira verde',5)}
    }car.vx=Math.sin(car.angle)*car.v;car.vz=Math.cos(car.angle)*car.v;return;
   }
   if(!['active','inThisLap'].includes(state.phase))return;
-  let targetKmh=settings.safetyCruiseKmh;
-  if(state.phase==='active'&&!queueCars().length){
-   const distances=[...state.joining].filter(c=>!c.inPit&&!c.retired&&!isStopped(c)&&!state.waveBy.has(c)).map(c=>delta(c.t,car.t)*length()).filter(distance=>distance>0);
-   const ahead=distances.length?Math.min(...distances):0;
-   if(ahead>gap()*4)targetKmh=Math.min(settings.safetyCatchUpKmh,settings.safetyCruiseKmh+(ahead-gap()*4)/api.worldPerMeter()*.8);
+  const remaining=state.returnTravel-car.controlTravel;
+  if(state.phase==='active'&&remaining<=settings.recallNoticeLaps+dt*settings.safetyCruiseKmh/3.6*api.worldPerMeter()/length()){
+   state.phase='inThisLap';car.stayOnTrack=false;notice('SAFETY CAR RECOLHE NESTA VOLTA · Flashes apagados',7);
   }
-  const target=targetKmh/3.6*api.worldPerMeter();
-  const advance=approachSpeed(car,target,dt)*dt/length(),previous=wrap(car.controlTravel);car.controlTravel+=advance;car.t=wrap(car.controlTravel);Object.assign(car,api.at(car.t));car.vx=Math.sin(car.angle)*car.v;car.vz=Math.cos(car.angle)*car.v;
-  if(state.phase==='inThisLap'&&delta(car.t,previous)>0&&wrap(pit.entryT-previous)<=advance+.000001){state.phase='returning';car.inPit=true;car.pitF=0;car.stayOnTrack=false;state.restartLeader=queueCars()[0]||state.order.find(c=>!c.inPit&&!state.waveBy.has(c));state.restartLastT=state.restartLeader?.t;state.restartCrossed=false;api.positionPit(car,0)}
+  const waiting=state.phase==='active'&&!queueCars().length&&now()-state.trackEnteredAt<settings.safetyWaitSeconds;
+  const target=(waiting?settings.safetyWaitKmh:settings.safetyCruiseKmh)/3.6*api.worldPerMeter();
+  const advance=approachSpeed(car,target,dt)*dt/length();
+  car.controlTravel=Math.min(state.returnTravel,car.controlTravel+advance);car.t=wrap(car.controlTravel);Object.assign(car,api.at(car.t));car.vx=Math.sin(car.angle)*car.v;car.vz=Math.cos(car.angle)*car.v;
+  if(state.phase==='inThisLap'&&car.controlTravel>=state.returnTravel){state.phase='returning';car.inPit=true;car.pitF=0;car.stayOnTrack=false;state.restartLeader=queueCars()[0]||raceLeader();state.restartLastT=state.restartLeader?.t;state.restartCrossed=false;api.positionPit(car,0)}
  }
  function waveByUpdates(){
   const car=sc();if(!car.active||car.inPit)return;
@@ -82,6 +89,7 @@ function createRaceControl(api){
     c.controlTravel=car.controlTravel-behind;c.controlLastT=wrap(c.controlTravel);c.queueLocked=false;
     const leader=api.cars.filter(c=>!c.retired).reduce((a,b)=>a.progress>b.progress?a:b,c);
     if(leader.progress-c.progress>=1){wave.passed=false;wave.passTravel=null;if(c===api.player())notice('Ainda há volta de atraso. Nova ultrapassagem do Safety Car autorizada.',6);continue}
+    state.order=state.order.filter(other=>other!==c);state.order.push(c);
     state.waveBy.delete(c);state.ahead=state.ahead.filter(x=>x!==c);state.warning?.targets.delete(c);if(c===api.player())notice('VOLTA RECUPERADA · Retorne à sua posição na fila',6);
    }
   }
@@ -98,8 +106,11 @@ function createRaceControl(api){
  function collectCars(){
   const car=sc();if(!car.active||car.inPit)return;
   const candidates=[...state.joining].filter(c=>!c.inPit&&!c.retired&&!isStopped(c)&&!state.waveBy.has(c)).sort((a,b)=>wrap(car.t-a.t)-wrap(car.t-b.t));
+  const leader=queueCars()[0]||raceLeader();
   for(const c of candidates){
    const behind=wrap(car.t-c.t),queue=queueCars(),front=queue.filter(other=>wrap(car.t-other.t)<behind).at(-1)||car,distance=wrap(front.t-c.t)*length();
+   if(!queue.length&&c!==leader)continue;
+   if(queue.length&&behind<wrap(car.t-queue[0].t))continue;
    if(distance<api.carLength()*.25||distance>gap()*4)continue;
    state.joining.delete(c);c.forcedLimiter=true;c.queueLocked=true;c.controlTravel=front.controlTravel-distance/length();c.controlLastT=c.t;
    state.order=state.order.filter(other=>other!==c);const index=state.order.findIndex(other=>queue.includes(other)&&wrap(car.t-other.t)>behind);state.order.splice(index<0?state.order.length:index,0,c);limit(c);
@@ -128,8 +139,8 @@ function createRaceControl(api){
  }
  function checkOvertakes(){
   const p=api.player();
-  if(active()&&!state.queueHasFormed)return;
-  if(active()&&!p.inPit&&!(state.waveBy.has(p)&&sc().active&&!sc().inPit)){
+  if(active()&&!state.queueHasFormed&&!state.warning)return;
+  if(active()&&state.queueHasFormed&&!p.inPit&&!(state.waveBy.has(p)&&sc().active&&!sc().inPit)){
    const joining=state.joining.has(p),targets=state.ahead.filter(c=>!c.inPit&&!state.incidents.has(c)&&!state.waveBy.has(c));
    if(!joining&&sc().active&&!sc().inPit)targets.push(sc());
    const stolen=targets.filter(c=>p.controlTravel>c.controlTravel+api.carLength()*.25/length()&&!state.passed.has(c));
@@ -179,22 +190,43 @@ function createRaceControl(api){
  }
  function beforeStep(dt){recoverIncidents();moveSafety(dt);for(const c of [...api.cars].sort((a,b)=>(b.pitState?.f||0)-(a.pitState?.f||0)))updatePit(c,dt)}
  function afterStep(dt){
-  for(const c of api.cars){trackTravel(c);limit(c);if(now()-c.crashAt<4&&kmh(c)<3&&api.onAsphalt(c)&&!c.inPit){c.stoppedFor+=dt;if(c.stoppedFor>=settings.stoppedSeconds)deploy(c)}else c.stoppedFor=0}
+  for(const c of api.cars){
+   trackTravel(c);limit(c);
+   const broken=c.damage?.engineBroken;
+   if(c.inPit||c.retired||kmh(c)>=3||(!broken&&now()-c.crashAt>=4)){c.stoppedFor=0;continue}
+   // Uma pane pode levar mais de quatro segundos para imobilizar o carro.
+   if(!api.onAsphalt(c)){
+    if(broken&&!state.incidents.has(c)){
+     c.stoppedFor+=dt;
+     if(c.stoppedFor>=settings.recoverySeconds&&api.recover(c))clearIncident(c);
+    }else c.stoppedFor=0;
+    continue;
+   }
+   c.stoppedFor+=dt;
+   if(c.stoppedFor>=settings.stoppedSeconds&&!state.incidents.has(c))deploy(c);
+  }
   if(active()){
    waveByUpdates();checkOvertakes();collectCars();guardQueue();
    if(state.incidents.size===0){if(state.clearSince===null)state.clearSince=now()}else state.clearSince=null;
-   const safetyLaps=state.trackStartTravel===null?0:sc().controlTravel-state.trackStartTravel;
-   if(state.phase==='active'&&state.incidents.size===0&&safetyLaps>=settings.minimumSafetyLaps){state.phase='inThisLap';sc().stayOnTrack=false;notice('SAFETY CAR RECOLHE NESTA VOLTA · Flashes apagados',7)}
-   if(state.phase==='returning'||state.phase==='restart'){const leader=state.restartLeader;if(leader&&state.restartLastT>.8&&leader.t<.2)state.restartCrossed=true;if(leader)state.restartLastT=leader.t;if(state.phase==='restart'&&(!leader||state.restartCrossed)){state.phase='idle';state.waveBy.clear();state.joining.clear();state.greenUntil=now()+6;for(const c of api.cars){c.forcedLimiter=false;c.queueLocked=false}notice('BANDEIRA VERDE · Corrida liberada',6)}}
+   if(state.phase==='returning'||state.phase==='restart'){const leader=state.restartLeader;if(leader&&state.restartLastT>.8&&leader.t<.2)state.restartCrossed=true;if(leader)state.restartLastT=leader.t;if(state.phase==='restart'&&!state.incidents.size&&(!leader||leader.retired||leader.inPit||state.restartCrossed)){state.phase='idle';state.waveBy.clear();state.joining.clear();state.greenUntil=now()+6;for(const c of api.cars){c.forcedLimiter=false;c.queueLocked=false}notice('BANDEIRA VERDE · Corrida liberada',6)}}
   }else checkOvertakes();
  }
- function canFinish(c){return c!==api.player()||(!state.penalties&&!c.inPit&&!state.warning)}
+ function canFinish(c){return c!==api.player()||(!state.penalties&&!c.inPit&&!c.retired&&!c.damage?.engineBroken&&!state.warning)}
+ function recoveryAge(c){
+  if(state.incidents.has(c))return now()-state.incidents.get(c);
+  return c.damage?.engineBroken&&c.off&&c.stoppedFor>0?c.stoppedFor:null;
+ }
  function clearIncident(c){state.incidents.delete(c);c.crashAt=-Infinity;c.stoppedFor=0;c.queueLocked=false}
  function hud(){
   const p=api.player(),wave=state.waveBy.get(p),warning=state.warning;
   let title='',message='',timer='',tone='yellow';
   if(active()){title='SAFETY CAR · LIMITE 80 KM/H';const front=predecessor(p);message=front&&front!==sc()?'Fila única: siga o carro '+String(front.numberValue).padStart(2,'0')+'. Ultrapassagens proibidas.':'Siga o Safety Car em fila única. Ultrapassagens proibidas.';if(state.phase==='deploying')message='Safety Car saindo dos boxes. Reduza e forme fila única.';if(state.phase==='inThisLap'||state.phase==='returning')message='Flashes apagados: Safety Car recolhe aos boxes. Aguarde a bandeira verde.';if(state.phase==='restart')message='Safety Car nos boxes. Aguarde a passagem do líder pela linha de chegada.'}
   if(state.joining.has(p)&&active()&&!p.inPit){title='ALCANCE A FILA DO SAFETY CAR';message=state.phase==='deploying'?'Safety Car saindo dos boxes. Velocidade liberada até entrar na fila.':'Velocidade liberada para alcançar o fim da fila. O limitador de 80 km/h será ativado automaticamente ao se posicionar atrás.';if(['inThisLap','returning'].includes(state.phase)){title='SAFETY CAR RECOLHE AOS BOXES';message='Flashes apagados: Safety Car recolhe aos boxes. Velocidade liberada até alcançar a fila; aguarde a bandeira verde.'}if(state.phase==='restart'){title='RELARGADA · ALCANCE A FILA';message='Safety Car nos boxes. Alcance a fila e aguarde a bandeira verde.'}tone='blue'}
+  if(state.phase==='active'&&!queueCars().length&&!p.inPit){
+   const first=raceLeader();
+   title='SAFETY CAR · AGUARDANDO O LÍDER';
+   message=first===p?'Velocidade liberada até alcançar o Safety Car. Assuma a primeira posição da fila.':'Velocidade liberada até a formação da fila atrás do líder.';
+  }
   if(wave&&sc().active&&!sc().inPit&&state.phase==='active'){title='ULTRAPASSAGEM AUTORIZADA';message=wave.passed?'Complete a volta e retorne à fila. Velocidade liberada até se posicionar atrás.':'Você tem volta de atraso: passe o Safety Car e recupere a volta. Velocidade liberada até retornar à fila.';tone='blue'}
   if(warning){title='DEVOLVA A POSIÇÃO';message='Ultrapassagem não autorizada. Reduza e devolva todas as posições ganhas.';timer=Math.max(0,settings.returnSeconds-(now()-warning.since)).toFixed(1)+' s';tone='red'}
   if(state.penalties&&!warning){title='PUNIÇÃO · PARADA DE 10 s';message=p.pitRequest?'Boxes solicitados. Siga até a entrada sinalizada.':'Pressione B ou toque em “Cumprir punição” para entrar nos boxes.';tone='red'}
@@ -206,7 +238,7 @@ function createRaceControl(api){
  }
  function snapshot(){return {phase:state.phase,incidents:state.incidents.size,waveBy:[...state.waveBy.keys()].map(c=>c.index),queue:queueCars().map(c=>c.index),penalties:state.penalties,warningSeconds:state.warning?Math.max(0,settings.returnSeconds-now()+state.warning.since):null,safety:{active:sc()?.active,stayOnTrack:sc()?.stayOnTrack,inPit:sc()?.inPit,t:sc()?.t,laps:state.trackStartTravel===null?0:sc().controlTravel-state.trackStartTravel},pit:api.player().pitState?{...api.player().pitState}:null}}
  reset();
- return {reset,recordCollision,beforeStep,afterStep,aiPlan,limit,isStopped,isNeutralized:active,requestPit,requestTyreChange,canFinish,clearIncident,hud,snapshot};
+ return {reset,recordCollision,beforeStep,afterStep,aiPlan,limit,isStopped,isNeutralized:active,requestPit,requestTyreChange,canFinish,recoveryAge,clearIncident,hud,snapshot};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=createRaceControl;else root.createRaceControl=createRaceControl;
 })(globalThis);

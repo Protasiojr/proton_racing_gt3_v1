@@ -21,6 +21,11 @@ function pass(f){f.place(f.player,f.safety.controlTravel+.02);f.tick(.05);assert
 function crossRestart(f,c=f.leader){const lap=Math.floor(c.controlTravel);f.place(c,lap+.99);f.tick(.01);f.place(c,lap+1.005);f.tick(.01)}
 function service(f,c,duringStop=()=>{}){assert.ok(f.control.requestTyreChange(c,{type:'dry',compound:'medium'}));f.tick(.05);assert.equal(c.inPit,true);for(let i=0;i<1000&&c.pitState.f<.45;i++)f.tick(.05);assert.equal(c.pitState.f,.45);duringStop();for(let i=0;i<1000&&c.inPit;i++)f.tick(.05);assert.equal(c.inPit,false,'pit service safely rejoins')}
 {
+ const f=fixture();f.crash();
+ assert.ok(f.control.recoveryAge(f.incident)>5,'Recovery remains audible after crash timer expires');
+ f.tick(5);assert.equal(f.control.recoveryAge(f.incident),null,'Recovery ends after service');
+}
+{
  const f=fixture();f.tick(3);assert.equal(f.control.snapshot().phase,'idle');f.control.recordCollision(f.incident,f.leader,.5);f.tick(2);assert.equal(f.control.snapshot().phase,'idle');
  f.crash();assert.equal(f.player.forcedLimiter,false,'car initially ahead remains free');assert.equal(f.control.aiPlan(f.player).maxSpeed,Infinity);assert.match(f.control.hud().message,/Velocidade liberada/);
  f.player.v=f.player.vx=100;f.control.limit(f.player);assert.equal(f.player.v,100);assert.equal(f.control.snapshot().warningSeconds,null,'being ahead at deployment is not an illegal pass');
@@ -31,8 +36,8 @@ function service(f,c,duringStop=()=>{}){assert.ok(f.control.requestTyreChange(c,
 }
 {
  const f=fixture({recoverable:false});f.crash();f.player.inPit=true;
- for(let i=0;i<80;i++){f.place(f.leader,f.safety.controlTravel+.4);f.tick(.1);assert.ok(f.safety.v*3.6>=80-1e-8&&f.safety.v*3.6<=200+1e-8)}
- assert.ok(f.safety.v*3.6>199,'SC catches a distant group at up to 200 km/h');f.player.inPit=false;f.form();f.tick(3,true);assert.ok(Math.abs(f.safety.v*3.6-80)<1e-8);assert.ok(f.player.forcedLimiter);
+ for(let i=0;i<80;i++){f.place(f.leader,f.safety.controlTravel+.4);f.tick(.1);assert.ok(f.safety.v*3.6>=35-1e-8&&f.safety.v*3.6<=80+1e-8)}
+ assert.ok(f.safety.v*3.6<35.01,'SC waits for leader');f.player.inPit=false;f.place(f.player,f.safety.controlTravel-.035);f.tick(.05);assert.deepEqual(f.control.snapshot().queue,[]);f.form();assert.deepEqual(f.control.snapshot().queue,[1,0]);f.tick(3,true);assert.ok(Math.abs(f.safety.v*3.6-80)<1e-8);assert.ok(f.player.forcedLimiter);
 }
 {
  const f=fixture();f.crash();f.form();pass(f);f.tick(14.8);assert.equal(f.control.snapshot().penalties,0);f.tick(.3);assert.equal(f.control.snapshot().penalties,1);assert.equal(f.control.canFinish(f.player),false);
@@ -45,16 +50,16 @@ function service(f,c,duringStop=()=>{}){assert.ok(f.control.requestTyreChange(c,
 }
 {
  const f=fixture();f.crash();f.form();f.tick(20,true);assert.equal(f.control.snapshot().phase,'active');assert.ok(f.control.snapshot().safety.laps<1);
- for(let i=0;i<2000&&f.control.snapshot().phase==='active';i++)f.tick(.05,true);assert.equal(f.control.snapshot().phase,'inThisLap');assert.ok(f.control.snapshot().safety.laps>=1&&f.control.snapshot().safety.laps<1.002);assert.equal(f.safety.stayOnTrack,false);
- for(let i=0;i<200&&f.control.snapshot().phase!=='restart';i++)f.tick(.5,true);assert.equal(f.control.snapshot().phase,'restart');assert.equal(f.safety.active,false);assert.ok(f.control.snapshot().safety.laps<2);assert.ok(f.player.forcedLimiter);crossRestart(f);assert.equal(f.control.snapshot().phase,'idle');assert.ok(f.cars.every(c=>!c.forcedLimiter));
+ for(let i=0;i<2000&&f.control.snapshot().phase==='active';i++)f.tick(.05,true);assert.equal(f.control.snapshot().phase,'inThisLap');assert.ok(f.control.snapshot().safety.laps>=.74&&f.control.snapshot().safety.laps<.76);assert.equal(f.safety.stayOnTrack,false);
+ for(let i=0;i<200&&f.control.snapshot().phase!=='restart';i++)f.tick(.5,true);assert.equal(f.control.snapshot().phase,'restart');assert.equal(f.safety.active,false);assert.ok(Math.abs(f.control.snapshot().safety.laps-.9)<1e-6);assert.ok(f.player.forcedLimiter);crossRestart(f);assert.equal(f.control.snapshot().phase,'idle');assert.ok(f.cars.every(c=>!c.forcedLimiter));
 }
 {
- const f=fixture({lapped:true});f.crash();f.tick(25);assert.ok(f.safety.v*3.6>=80);
+ const f=fixture({lapped:true});f.crash();f.tick(25);assert.ok(f.safety.v*3.6>=79.99);
  for(let i=0;i<200&&f.control.snapshot().phase!=='inThisLap';i++)f.tick(1);assert.equal(f.control.snapshot().phase,'inThisLap');assert.match(f.control.hud().message,/recolhe aos boxes/);
  for(let i=0;i<150&&f.control.snapshot().phase!=='restart';i++)f.tick(.5);assert.equal(f.control.snapshot().phase,'restart');crossRestart(f);assert.equal(f.control.snapshot().phase,'idle');assert.deepEqual(f.control.snapshot().waveBy,[]);
 }
 {
- const f=fixture({recoverable:false});f.crash();f.tick(80);assert.ok(f.control.snapshot().safety.laps>1);assert.equal(f.control.snapshot().incidents,1);assert.equal(f.control.snapshot().phase,'active');f.allowRecovery();f.tick(.05);assert.equal(f.control.snapshot().phase,'inThisLap');
+ const f=fixture({recoverable:false});f.crash();f.tick(80);assert.ok(f.control.snapshot().safety.laps<=1);assert.equal(f.control.snapshot().incidents,1);assert.equal(f.control.snapshot().phase,'restart');crossRestart(f);assert.ok(f.control.isNeutralized());f.allowRecovery();f.tick(.05);assert.equal(f.control.snapshot().phase,'idle');
 }
 {
  const f=fixture();f.crash();f.form();for(let i=0;i<300&&f.control.snapshot().phase!=='returning';i++)f.tick(.5,true);assert.equal(f.control.snapshot().phase,'returning');crossRestart(f);for(let i=0;i<30&&f.control.snapshot().phase!=='idle';i++)f.tick(.5);assert.equal(f.control.snapshot().phase,'idle');
@@ -79,4 +84,4 @@ for(const passedDuringStop of [false,true]){
 {
  const f=fixture();f.crash();f.form();f.control.recordCollision(f.player,f.leader,20);f.tick(12.2);assert.equal(f.control.snapshot().incidents,0);assert.equal(f.player.forcedLimiter,false,'recovered car can catch the queue again');assert.equal(f.control.aiPlan(f.player).maxSpeed,Infinity);
 }
-console.log('Safety Car: aproximação livre, limitador ao entrar na fila, ritmo 80–200 km/h, volta mínima, relargada, boxes e punições de pista OK.');
+console.log('Safety Car: aproximação livre, limitador ao entrar na fila, espera pelo líder, máximo de uma volta, relargada, boxes e punições de pista OK.');

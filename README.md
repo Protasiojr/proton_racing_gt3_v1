@@ -1,6 +1,6 @@
-# Circuito Modular GT Racing
+# Proton Racing GT3
 
-Projeto do jogo organizado em HTML, CSS, JavaScript e assets.
+Jogo de corrida para navegador com Proton Park, Interlagos e Circuito Modular GT. São 24 pilotos, incluindo o jogador, em 12 equipes. O menu permite escolher de 1 a 99 voltas.
 
 ## Executar o projeto-fonte
 
@@ -35,12 +35,24 @@ Para reconstruir a versão independente, execute na pasta do projeto:
 node tools/build-game.cjs
 ```
 
+## Efeitos sonoros
+
+Em **Corrida → Efeitos sonoros**, escolha o timbre GT3 normal ou Turbo, ajuste o volume e use **Ouvir** para experimentar uma das 17 prévias. **M** ou o botão de alto-falante alterna o som. O volume inicial é 60%. As preferências ficam salvas no navegador.
+
+- O áudio é sintetizado localmente pela Web Audio API. O timbre é inspirado no GT3 e não usa gravações do Porsche. Turbo é uma opção sonora, sem efeito no desempenho. A marcha exibida e a do áudio usam a mesma regra.
+- A mistura prioriza o jogador, até três adversários próximos e o Safety Car quando ativo. Distância e posição horizontal controlam intensidade e distribuição estéreo.
+- A rotação acompanha a velocidade, marcha e aceleração. Danos no motor produzem falhas e cortes nas trocas. Na pane, entram os sons de fogo. Frenagem, pneu furado e atrito do aro no asfalto dependem do movimento.
+- As três intensidades de impacto acompanham os danos. Contatos leves também podem produzir som. Estilhaços e perda de ar são disparados na quebra de luz e na perfuração da roda.
+- Os dois drones no Proton Park emitem som de hélices e um bipe duplo com pausa nas proximidades.
+- O recolhimento mais próximo simula a operação de apoio pelo som. Incidentes comuns usam trator. Em impacto alto ou pane, entram guincho e ambulância. A sequência inclui aproximação, aviso de ré e hidráulica para o trator ou guincho, além de motor de van e sirene para a ambulância. Esses veículos de apoio não ganharam movimentação visual.
+- A pausa, o planejamento de pneus, o reinício, a bandeirada e a ocultação da aba interrompem os efeitos. Se a Web Audio API não estiver disponível, o jogo continua sem som.
+
 ## Safety Car e boxes
 
 - Uma batida com carro imobilizado no asfalto por pelo menos 1 segundo aciona o Safety Car. Carros apenas estacionados sem acidente não o acionam.
 - O Safety Car sai dos boxes com giroflex vermelho e azul alternado e quatro flashes brancos em sequência dupla. Flashes apagados anunciam seu recolhimento.
-- Após sair dos boxes, percorre pelo menos uma volta completa. Com os incidentes resolvidos, anuncia o recolhimento e entra na primeira entrada dos boxes disponível; fila incompleta ou retardatários ainda recuperando volta não prolongam a neutralização.
-- Na pista, o Safety Car conduz a 80 km/h e pode acelerar gradualmente até 200 km/h se estiver sem fila formada e com carros distantes à frente para alcançar. Com a fila formada, retorna a 80 km/h. Dentro dos boxes, usa velocidade reduzida.
+- O Safety Car usa a primeira entrada de boxes disponível e percorre no máximo uma volta. Apaga os flashes quando falta cerca de 15% de volta para a entrada. Incidentes pendentes ainda impedem a bandeira verde.
+- A primeira posição na fila é reservada ao líder elegível. O Safety Car aguarda a 35 km/h por até 20 segundos, depois conduz a 80 km/h.
 - Os carros ainda à frente do Safety Car ou alcançando a fila têm velocidade liberada. Ao se posicionarem atrás do Safety Car ou de outro carro já na fila, o Pit Lane Limiter de 80 km/h é ativado automaticamente. O HUD distingue aproximação livre de fila neutralizada. Após entrar na fila, ultrapassar o Safety Car não desativa o limite, e H não o cancela. O limitador manual por alerta continua funcionando.
 - Os adversários já alinhados na fila mantêm 80 km/h também nas curvas; reduzem abaixo disso somente quando precisam evitar contato com o carro à frente.
 - Retardatários recebem autorização no HUD para passar o Safety Car, recuperar as voltas de atraso e alcançar o fim da fila, com velocidade liberada até se posicionarem atrás novamente.
@@ -54,11 +66,18 @@ O controle das regras está em `js/race-control.js`, carregado antes de `js/game
 
 ## Danos dos GT3 de competição
 
-- A velocidade da batida é a velocidade relativa de aproximação entre os carros, na direção do impacto. Abaixo de 150 km/h, a colisão não causa dano.
-- A partir de 150 km/h, o dano é baixo, salvo quando alcançar os critérios de médio ou alto: quebra a luz do canto atingido. O farol, a lanterna, o freio e o pisca-alerta daquele ponto deixam de emitir luz; os demais continuam funcionando.
-- A partir de 200 km/h, com uso do freio pelo veículo que causa o impacto, o dano é médio. Cada roda possui seu próprio contador: a primeira batida registra dano; a segunda faz o carro puxar levemente para esse lado; a terceira fura o pneu, triplica a puxada e gera faíscas enquanto o carro se move.
-- A partir de 250 km/h, sem freio, o dano é alto. A primeira batida gera fumaça branca no motor; a segunda quebra o motor, elimina a tração e gera fumaça preta e fogo. Com freio, uma batida nessa velocidade continua sendo média.
-- Um contato contínuo conta como uma batida. Os veículos precisam se separar para registrar um novo impacto.
+A velocidade usada é a de aproximação entre os carros na direção do impacto. O freio considerado é o do causador.
+
+| Dano | Sem freio | Com freio |
+| --- | --- | --- |
+| Baixo | A partir de 90 km/h | A partir de 120 km/h |
+| Médio | A partir de 140 km/h | A partir de 180 km/h |
+| Alto | A partir de 190 km/h | A partir de 220 km/h |
+
+- Vale o nível mais alto atingido. Todos os níveis afetam a luz e a carroceria no local do impacto.
+- O primeiro dano médio na roda causa desvio lateral. O segundo fura o pneu e triplica o desvio. Em movimento, o pneu furado solta faíscas.
+- Os dois primeiros danos altos geram fumaça branca. O terceiro quebra o motor, com fumaça preta, fogo e desaceleração gradual. Se parar fora da pista, o carro é recolhido após dez segundos sem acionar o Safety Car por esse motivo.
+- É preciso separar os carros por pelo menos 0,25 segundo para registrar outro impacto.
 - O HUD mostra motor, pneus e luzes. DE/DD identificam dianteiro esquerdo/direito; TE/TD, traseiro esquerdo/direito.
 - R reposiciona carros que ainda podem andar, preservando os danos. Reiniciar a corrida limpa os danos. Um motor quebrado não é reparado pelo recolhimento do Safety Car: o carro é retirado da pista e marcado como abandono.
 - Os danos são aplicados somente aos competidores; os veículos de apoio mantêm seu funcionamento.
@@ -68,6 +87,8 @@ Regras em `js/vehicle-damage.js`; efeitos e física em `js/game.js`. Verificaç�
 ## Pneus, clima e estratégia de boxes
 
 Em **Carros → Competição**, combine o tipo e a durabilidade dos pneus. O card usa a imagem de `assets/pneus/` e mostra a cobertura nominal da corrida, a aderência e a estimativa de voltas no clima escolhido.
+
+A tabela mostra os valores de referência. Temperatura do asfalto e tempo nublado alteram a estimativa. A previsão inclui vento e umidade como dados informativos.
 
 | Tipo | Aderência no sol | Aderência na chuva | Desgaste no sol | Desgaste na chuva |
 | --- | --- | --- | --- | --- |
@@ -81,10 +102,19 @@ Em **Carros → Competição**, combine o tipo e a durabilidade dos pneus. O car
 | Durável | 80% | +50% |
 
 - O desgaste depende da distância percorrida. Ficar parado ou pausar não consome pneus. O desgaste reduz a aderência e o desempenho; os percentuais do HUD indicam **vida restante**, por roda.
-- Em **Circuitos**, escolha Sol, Chuva ou uma transição no meio da prova. A mudança ocorre quando o líder completa metade da distância programada e não retrocede ao reposicionar um carro. Horário e clima são configurações independentes.
+- Em **Circuitos**, escolha Sol, Nublado, Chuva ou uma transição no meio da prova. A mudança ocorre quando o líder completa metade da distância programada e não retrocede ao reposicionar um carro. Horário e clima são configurações independentes.
 - **T**, ou o botão do HUD, abre o planejamento da troca. A corrida pausa durante a escolha e retoma ao fechar, caso estivesse rodando. Confirme a próxima combinação e dirija até a entrada dos boxes.
-- A troca exige **8 segundos completos** parado. Se houver punição, os 10 segundos são cumpridos primeiro e a troca ocorre depois. O pit lane mantém fila e aguarda espaço seguro para a saída.
+- A troca exige **8 segundos completos** parado. Se houver punição, os 10 segundos são cumpridos primeiro e a troca ocorre depois. O Proton Park tem 24 vagas individuais numeradas e permite serviço simultâneo. Interlagos e Modular usam fila compartilhada. A saída aguarda espaço seguro.
 - A substituição restaura os quatro pneus e remove os danos de pneus furados, preservando danos de motor e luzes. Motor quebrado não pode usar o serviço para voltar à corrida.
 - Os adversários também sofrem desgaste e planejam trocas por desgaste, furo ou mudança de clima. Os veículos de apoio não usam compostos de competição. O Safety Car e o limitador manual continuam impondo 80 km/h, independentemente dos bônus.
 
 Regras em `js/tyre-system.js`, serviço em `js/race-control.js` e física/HUD em `js/game.js`. Verificações: `node tools/verify-tyres.cjs` e `node tools/verify-tyres-browser.cjs`.
+
+
+## Verificação
+
+Para verificar o áudio do HTML independente no Chrome, execute `node tools/verify-audio-browser.cjs`. Com o servidor ativo, acrescente `--source` para testar as fontes.
+
+Os testes de navegador usam Chrome no Windows e um perfil temporário descartável. Na raiz do projeto, execute `node tools/verify-circuits-browser.cjs` para testar a versão independente nos três circuitos. Com o servidor local na porta 8000, use `node tools/verify-circuits-browser.cjs --source` para testar as fontes.
+
+Consulte [MEMORY.md](MEMORY.md) para os módulos e regras de jogo e [RELATORIO_AUDITORIA.md](RELATORIO_AUDITORIA.md) para o diagnóstico, as correções e os testes da revisão.
