@@ -5,6 +5,9 @@
 - Este projeto é um jogo de corrida em navegador, em português do Brasil, feito com HTML, CSS e JavaScript.
 - Preserve os textos da interface em pt-BR e salve os arquivos de texto em UTF-8.
 - O jogo usa Three.js, Bootstrap e Bootstrap Icons armazenados localmente. Evite adicionar dependências de CDN: a versão independente precisa funcionar offline.
+- O multiplayer fica em `multiplayer/` e usa dependências npm próprias. Rapier (`@dimforge/rapier3d-compat`) fornece físicas; Playwright é usado para automação/testes de navegador. Gerencie essas dependências em `multiplayer/package.json` e `multiplayer/package-lock.json`.
+- Playwright não instala automaticamente todos os navegadores em qualquer ambiente. Quando precisar executar testes de navegador e faltar um navegador, instale-o a partir de `multiplayer/` com `npx playwright install`.
+- Ao integrar Rapier, faça a integração no código do multiplayer e preserve o funcionamento offline do jogo principal. Não adicione dependências de CDN.
 
 ## Arquivos-fonte
 

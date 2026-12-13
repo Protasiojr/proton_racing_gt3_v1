@@ -40,9 +40,11 @@ files['pista/cone-preto-amarelo-isometrico.png'] = 'assets/pista/cone-preto-amar
 
 for (const name of ['drone-branco-helices-alta-velocidade.gif', 'drone-preto-helices-alta-velocidade.gif']) files['drones/' + name] = 'assets/drones/' + name;
 
+files['modelos/porsche-redbull.glb']='assets/carros/porsche-redbull-uv/porsche-911-gt3-redbull.glb';
+files['modelos/porsche-redbull-preview.png']='assets/carros/porsche-redbull-uv/porsche-redbull-preview.png';
 const embedded = {};
 for (const [key, file] of Object.entries(files)) {
-  const mime = file.endsWith('.json') ? 'application/json' : file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.gif') ? 'image/gif' : 'image/png';
+  const mime = file.endsWith('.glb') ? 'model/gltf-binary' : file.endsWith('.json') ? 'application/json' : file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.gif') ? 'image/gif' : 'image/png';
   embedded[key] = `data:${mime};base64,${fs.readFileSync(path.join(root, file)).toString('base64')}`;
 }
 
@@ -63,6 +65,7 @@ html = html.replace('<script src="./js/tyre-system.js"></script>', () => `<scrip
 html = html.replace('<script src="./js/drone-system.js"></script>', () => `<script>${read('js/drone-system.js').replaceAll('</script', '<\\/script')}</script>`);
 html = html.replace('<script src="./js/race-audio.js"></script>', () => `<script>${read('js/race-audio.js').replaceAll('</script', '<\\/script')}</script>`);
 html = html.replace('<script src="./js/track-walls.js"></script>', () => `<script>${read('js/track-walls.js')}</script>`);
+for(const file of ['js/vendor/gltf-loader.js','js/car-models.js'])html=html.replace('<script src="./'+file+'"></script>',()=>'<script>'+read(file).replaceAll('</script','<\\/script')+'</script>');
 html = html.replace('<script src="./js/game.js"></script>', () => `<script>${read('js/game.js').replaceAll('</script', '<\\/script')}</script>`);
 html = html.replace('src="./assets/pista/proton_park_v4.svg"', () => `src="${embedded['proton_park_v4.svg']}"`);
 

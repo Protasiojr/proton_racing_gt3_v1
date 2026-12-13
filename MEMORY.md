@@ -1,5 +1,26 @@
 # Memória do projeto
 
+## Dependências do multiplayer
+
+- O pacote npm do multiplayer está em `multiplayer/`. Rapier (`@dimforge/rapier3d-compat`, versão 0.21.0) foi instalado como dependência de execução para a física. A instalação do pacote não significa que ele já esteja integrado à simulação; registre aqui as decisões e mudanças quando essa integração ocorrer.
+- Playwright (versão 1.66.0) foi instalado como dependência de desenvolvimento para automação e testes de navegador. Os navegadores são instalados separadamente quando necessário com `npx playwright install` dentro de `multiplayer/`.
+- As versões e o lockfile são mantidos em `multiplayer/package.json` e `multiplayer/package-lock.json`. Essas dependências do multiplayer não são incorporadas pelo empacotador offline do jogo principal.
+
+## Shadow map do Porsche Red Bull 3D
+
+- `js/car-models.js` configura PCFSoftShadowMap na DirectionalLight do modelo, com ShadowMaterial sobre a pista para receber a sombra sem modificar o mapa.
+- O mapa acompanha o player, usa uma malha de projeção reunindo as peças opacas estáticas do GLB e é recalculado somente com mudança de posição, rotação ou direção da luz. Vidros transparentes não são incluídos na silhueta opaca.
+- A resolução inicial é 1024 px por lado para largura de tela acima de 700 px e 512 px nos demais casos. A área de sombra é local. A opacidade varia com chuva, nublado e horário, e a direção acompanha a iluminação já usada pelos cones.
+- A sombra plana do player é ocultada ao exibir o GLB. Ao trocar para sprite, a projeção dinâmica é desativada e a sombra plana é restaurada.
+- Planejamento, critérios, comandos de verificação e limitações estão em `PLANO_SOMBRAS.md`. Não há medição de desempenho em aparelho físico.
+
+## Correção das marcas de frenagem sobre o carro 3D
+
+- O material de `effects.marks` em `js/game.js` passou a usar `depthTest: true`, mantendo `depthWrite: false`. As marcas continuam no asfalto a 0,24 unidade de altura e ficam ocultas pelas superfícies do modelo 3D que estão acima delas.
+- A configuração anterior ignorava a profundidade e permitia que as marcas transparentes fossem desenhadas sobre as malhas opacas do GLB.
+- `node tools/verify-skid-depth-browser.cjs` compara pixels com e sem marcas em três orientações do modelo. O teste também reproduz a configuração anterior para confirmar que detecta o defeito. A correção preservou todos os pixels interiores da carroceria amostrados e manteve as marcas visíveis no chão.
+- O HTML independente foi regenerado após a correção.
+
 Última revisão em 12/12/2026, baseada nos arquivos-fonte e nas verificações descritas abaixo.
 
 ## Visão geral e fontes

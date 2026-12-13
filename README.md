@@ -35,6 +35,16 @@ Para reconstruir a versão independente, execute na pasta do projeto:
 node tools/build-game.cjs
 ```
 
+## Porsche Red Bull 3D
+
+O modelo usa sombra dinâmica com o formato da carroceria. A direção acompanha a luz, com atenuação por clima e horário. Em telas estreitas, o mapa de sombra usa resolução reduzida. Os carros em sprites mantêm as sombras simuladas. Consulte [PLANO_SOMBRAS.md](PLANO_SOMBRAS.md) para a configuração e os testes.
+
+Em **Carros → Competição → Carro e pintura**, escolha **Porsche 911 GT3 · Red Bull 3D**. A prévia mostra o asset texturizado e a corrida usa o modelo GLB com UV. A escolha é salva no navegador. A opção ocupa uma das duas vagas da equipe Red Bull e mantém os 24 pilotos, os boxes, os controles e a câmera superior do jogo.
+
+O modelo e a prévia ficam em `assets/carros/porsche-redbull-uv/`. `js/car-models.js` normaliza escala e origem e adapta o segundo canal UV do GLB ao Three.js r149. O carregador oficial está armazenado localmente em `js/vendor/`, com licença e fontes. O HTML independente incorpora o GLB, suas texturas, a prévia e o carregador para funcionar offline.
+
+Verificação de seleção, grid, UV, troca de carro, aceleração e persistência da escolha com `node tools/verify-redbull-3d-browser.cjs`. Para as fontes servidas localmente, acrescente `--source`.
+
 ## Efeitos sonoros
 
 Em **Corrida → Efeitos sonoros**, escolha o timbre GT3 normal ou Turbo, ajuste o volume e use **Ouvir** para experimentar uma das 17 prévias. **M** ou o botão de alto-falante alterna o som. O volume inicial é 60%. As preferências ficam salvas no navegador.

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Proton Racing · Sala de pilotos</title></head>
+<body class="bg-dark text-light">
+  <main class="container py-4">
+    <h1>Proton Racing · Sala de pilotos</h1>
+    <p>Base de conexão multiplayer. Abra duas abas para testar a mesma sala.</p>
+    <form id="join" class="d-flex gap-2 flex-wrap mb-3">
+      <label for="name" class="visually-hidden">Nome do piloto</label>
+      <input id="name" class="form-control w-auto" maxlength="24" placeholder="Nome do piloto" required>
+      <button id="connect" class="btn btn-primary">Entrar na sala</button>
+    </form>
+    <p id="status" role="status">Desconectado</p>
+    <button id="ready" class="btn btn-success mb-3" disabled>Estou pronto</button>
+    <ul id="players" class="list-group mb-3"></ul>
+    <div id="scene" aria-label="Prévia 3D dos pilotos"></div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
