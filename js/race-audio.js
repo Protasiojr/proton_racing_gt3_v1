@@ -24,6 +24,21 @@ function makeBank(ctx){
   bank[name]=b;
  }
  make('air',2,()=>noise());
+ // Estalos de gotas e cauda grave, com ecos irregulares do trovão.
+ let tap=0,bass=0,rumble=0;
+ make('rain',3,()=>{
+  if(noise()>.992)tap=.25+.45*Math.abs(noise());
+  tap*=Math.exp(-440/rate);
+  return noise()*(.12+tap);
+ });
+ make('thunder',4.6,(t,u)=>{
+  bass+=Math.min(1,490/rate)*(noise()-bass);
+  rumble+=Math.min(1,850/rate)*(bass-rumble);
+  const echoes=.58+.27*Math.sin(11*t)+.15*Math.sin(23*t);
+  const roll=rumble*15*echoes*(1-u)**2;
+  const crack=noise()*.45*Math.exp(-19*t)+bass*2.8*Math.exp(-5*t);
+  return Math.tanh(roll+crack)*Math.min(1,t*220)*(1-u);
+ });
  // Seis pulsos de escape em duas rotações. As duas bancadas têm ressonâncias e intensidades diferentes.
  const strengths=[1,.83,.94,.87,.98,.81];
  make('boxer',1,(t,u)=>{
@@ -230,6 +245,14 @@ function createRaceAudio(){
  }
  function raceMix(data,dt){
   const {player:p,cars,safety,drones,unit,throttle}=data;
+  if(data.storm){
+   const {rain,water,thunder,pan}=data.storm;
+   const ambience=voice('rain',.38+.28*rain,0);
+   layer(ambience,'drops','rain',1,.85,7100);
+   layer(ambience,'wind','air',.72,.42,680+180*Math.sin(clock*.9));
+   layer(ambience,'spray','air',1.16,clamp(Math.abs(p.v)/unit/44)*(.12+.42*water),-2900);
+   if(thunder)play('thunder',.91,pan,.85+Math.random()*.24);
+  }
   if(!p.retired)carSound(p,unit,p.inPit?clamp(p.v/unit/20):throttle?.98:.12,.81,0,dt);
   const nearby=[];
   let incident=null;

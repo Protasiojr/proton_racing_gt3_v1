@@ -45,6 +45,14 @@ O modelo e a prévia ficam em `assets/carros/porsche-redbull-uv/`. `js/car-model
 
 Verificação de seleção, grid, UV, troca de carro, aceleração e persistência da escolha com `node tools/verify-redbull-3d-browser.cjs`. Para as fontes servidas localmente, acrescente `--source`.
 
+## Corrida na chuva
+
+Em **Clima da corrida**, selecione **Chuva** ou uma das mudanças de clima na metade da prova. Escolha pneus **Molhado** e reduza a velocidade antes de cruzar uma poça. A água reduz a capacidade de frear, acelerar e fazer curvas, principalmente com pneus de seco em alta velocidade. O HUD mostra a aderência atual e indica aquaplanagem. A mesma regra vale para os adversários.
+
+`js/rain-effects.js` usa o Three.js local para desenhar poças, gotas, respingos, nuvens e relâmpagos. Com a preferência de movimento reduzido do sistema, há menos gotas e os clarões são desativados. A chuva, os pneus na água e os trovões usam o volume dos efeitos sonoros e a tecla **M**.
+
+Execute `node tools/verify-rain-browser.cjs` para verificar a versão offline no Chrome com o Playwright de `multiplayer/`. Use `--source` para testar as fontes servidas na porta 8000.
+
 ## Efeitos sonoros
 
 Em **Corrida → Efeitos sonoros**, escolha o timbre GT3 normal ou Turbo, ajuste o volume e use **Ouvir** para experimentar uma das 17 prévias. **M** ou o botão de alto-falante alterna o som. O volume inicial é 60%. As preferências ficam salvas no navegador.

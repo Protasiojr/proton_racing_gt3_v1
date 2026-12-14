@@ -66,6 +66,7 @@ html = html.replace('<script src="./js/drone-system.js"></script>', () => `<scri
 html = html.replace('<script src="./js/race-audio.js"></script>', () => `<script>${read('js/race-audio.js').replaceAll('</script', '<\\/script')}</script>`);
 html = html.replace('<script src="./js/track-walls.js"></script>', () => `<script>${read('js/track-walls.js')}</script>`);
 for(const file of ['js/vendor/gltf-loader.js','js/car-models.js'])html=html.replace('<script src="./'+file+'"></script>',()=>'<script>'+read(file).replaceAll('</script','<\\/script')+'</script>');
+html = html.replace('<script src="./js/rain-effects.js"></script>', () => `<script>${read('js/rain-effects.js').replaceAll('</script', '<\\/script')}</script>`);
 html = html.replace('<script src="./js/game.js"></script>', () => `<script>${read('js/game.js').replaceAll('</script', '<\\/script')}</script>`);
 html = html.replace('src="./assets/pista/proton_park_v4.svg"', () => `src="${embedded['proton_park_v4.svg']}"`);
 
