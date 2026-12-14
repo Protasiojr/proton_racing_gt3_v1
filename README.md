@@ -1,6 +1,8 @@
 # Proton Racing GT3
 
-Jogo de corrida para navegador com Proton Park, Interlagos e Circuito Modular GT. São 24 pilotos, incluindo o jogador, em 12 equipes. O menu permite escolher de 1 a 99 voltas.
+Jogo de corrida para navegador no circuito Proton Park. São 24 pilotos, incluindo o jogador, em 12 equipes. O menu permite escolher de 1 a 99 voltas.
+
+A cada nova corrida, os 23 adversários são sorteados para as primeiras posições do grid. O jogador sempre larga em 24º, independentemente da equipe escolhida.
 
 ## Executar o projeto-fonte
 
@@ -23,7 +25,7 @@ Abra `interlagos_gt_racing.html` diretamente no navegador. Esse arquivo é a ver
 - `js/game.js`: lógica, física e renderização do jogo.
 - `js/three.min.js`: biblioteca Three.js.
 - `assets/carros/`: imagens e pinturas dos carros.
-- `assets/pista/`: imagens usadas na composição do Circuito Modular GT (15 curvas, 5 segmentos de reta e 1 retorno).
+- `assets/pista/`: mapa vetorial, traçado e cones do Proton Park.
 - `tools/build-game.cjs`: gera o HTML independente.
 - `previews/`: capturas de tela e imagens de conferência.
 - `templates/`: template HTML original da interface.
@@ -120,9 +122,9 @@ A tabela mostra os valores de referência. Temperatura do asfalto e tempo nublad
 | Durável | 80% | +50% |
 
 - O desgaste depende da distância percorrida. Ficar parado ou pausar não consome pneus. O desgaste reduz a aderência e o desempenho; os percentuais do HUD indicam **vida restante**, por roda.
-- Em **Circuitos**, escolha Sol, Nublado, Chuva ou uma transição no meio da prova. A mudança ocorre quando o líder completa metade da distância programada e não retrocede ao reposicionar um carro. Horário e clima são configurações independentes.
+- Em **Circuito**, escolha Sol, Nublado, Chuva ou uma transição no meio da prova. A mudança ocorre quando o líder completa metade da distância programada e não retrocede ao reposicionar um carro. Horário e clima são configurações independentes.
 - **T**, ou o botão do HUD, abre o planejamento da troca. A corrida pausa durante a escolha e retoma ao fechar, caso estivesse rodando. Confirme a próxima combinação e dirija até a entrada dos boxes.
-- A troca exige **8 segundos completos** parado. Se houver punição, os 10 segundos são cumpridos primeiro e a troca ocorre depois. O Proton Park tem 24 vagas individuais numeradas e permite serviço simultâneo. Interlagos e Modular usam fila compartilhada. A saída aguarda espaço seguro.
+- A troca exige **8 segundos completos** parado. Se houver punição, os 10 segundos são cumpridos primeiro e a troca ocorre depois. O Proton Park tem 24 vagas individuais numeradas e permite serviço simultâneo. A saída aguarda espaço seguro.
 - A substituição restaura os quatro pneus e remove os danos de pneus furados, preservando danos de motor e luzes. Motor quebrado não pode usar o serviço para voltar à corrida.
 - Os adversários também sofrem desgaste e planejam trocas por desgaste, furo ou mudança de clima. Os veículos de apoio não usam compostos de competição. O Safety Car e o limitador manual continuam impondo 80 km/h, independentemente dos bônus.
 
@@ -133,6 +135,6 @@ Regras em `js/tyre-system.js`, serviço em `js/race-control.js` e física/HUD em
 
 Para verificar o áudio do HTML independente no Chrome, execute `node tools/verify-audio-browser.cjs`. Com o servidor ativo, acrescente `--source` para testar as fontes.
 
-Os testes de navegador usam Chrome no Windows e um perfil temporário descartável. Na raiz do projeto, execute `node tools/verify-circuits-browser.cjs` para testar a versão independente nos três circuitos. Com o servidor local na porta 8000, use `node tools/verify-circuits-browser.cjs --source` para testar as fontes.
+Os testes de navegador usam Chrome no Windows e um perfil temporário descartável. Na raiz do projeto, execute `node tools/verify-circuits-browser.cjs` para testar a versão independente no Proton Park. Com o servidor local na porta 8000, use `node tools/verify-circuits-browser.cjs --source` para testar as fontes.
 
 Consulte [MEMORY.md](MEMORY.md) para os módulos e regras de jogo e [RELATORIO_AUDITORIA.md](RELATORIO_AUDITORIA.md) para o diagnóstico, as correções e os testes da revisão.

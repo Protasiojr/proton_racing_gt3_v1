@@ -25,8 +25,7 @@ const assert = require('node:assert/strict');
    const d=window.__raceDebug, result=[];
    document.getElementById('weatherSelect').value='rainToSun';
    document.getElementById('tyreTypeSelect').value='wet';
-   for(const track of ['interlagos','modular','protonPark']){
-    d.applyTrack(track);
+   const track=d.snapshot().track;
     d.start();
     const pools=d.rainEffects.pools;
     const p=d.player;
@@ -38,7 +37,6 @@ const assert = require('node:assert/strict');
     const dry=d.tyreDynamics(p).grip;
     result.push({track,pools:pools.length,asphalt:pools.every(q=>d.asphaltAt(q.x,q.z)),normal,wet,dry});
     d.reset();
-   }
    d.start();
    return result;
   });

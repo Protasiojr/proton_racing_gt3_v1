@@ -1,5 +1,7 @@
 # Memória do projeto
 
+Última revisão em 14/12/2026. O jogo principal usa exclusivamente o Proton Park. O jogador larga em 24º e os 23 adversários têm a ordem sorteada a cada corrida.
+
 ## Dependências do multiplayer
 
 - O pacote npm do multiplayer está em `multiplayer/`. Rapier (`@dimforge/rapier3d-compat`, versão 0.21.0) foi instalado como dependência de execução para a física. A instalação do pacote não significa que ele já esteja integrado à simulação; registre aqui as decisões e mudanças quando essa integração ocorrer.
@@ -21,8 +23,6 @@
 - `node tools/verify-skid-depth-browser.cjs` compara pixels com e sem marcas em três orientações do modelo. O teste também reproduz a configuração anterior para confirmar que detecta o defeito. A correção preservou todos os pixels interiores da carroceria amostrados e manteve as marcas visíveis no chão.
 - O HTML independente foi regenerado após a correção.
 
-Última revisão em 12/12/2026, baseada nos arquivos-fonte e nas verificações descritas abaixo.
-
 ## Visão geral e fontes
 
 Jogo de corrida em navegador, com interface em português do Brasil, Three.js, Bootstrap e Bootstrap Icons locais. Funciona pelas fontes servidas por HTTP e pelo HTML independente. Os arquivos de texto devem permanecer em UTF-8.
@@ -30,8 +30,11 @@ Jogo de corrida em navegador, com interface em português do Brasil, Three.js, B
 | Arquivo | Responsabilidade |
 | --- | --- |
 | `index.html` | Menu, HUD, seletores, controles e carregamento dos módulos |
-| `css/style.css` | Interface, responsividade, chuva e elementos visuais dos drones |
-| `js/game.js` | Integração dos sistemas, pistas, física, IA, câmera, iluminação, efeitos e HUD |
+| `css/style.css` | Interface, responsividade, vinheta de chuva e elementos visuais dos drones |
+| `js/game.js` | Integração dos sistemas, Proton Park, grid, física, IA, câmera, iluminação e HUD |
+| `js/track-walls.js` | Muros e colisões com os limites da pista |
+| `js/car-models.js` | Modelo 3D do jogador, materiais e sombra dinâmica |
+| `js/rain-effects.js` | Poças, perda de aderência, partículas, nuvens e relâmpagos |
 | `js/race-control.js` | Safety Car, neutralização, fila, retardatários, punições e serviço de boxes |
 | `js/vehicle-damage.js` | Danos de luzes, pneus, motor e carroceria |
 | `js/tyre-system.js` | Compostos, aderência, desgaste, previsão e escolhas de pneus da IA |
@@ -43,13 +46,12 @@ Jogo de corrida em navegador, com interface em português do Brasil, Three.js, B
 
 `archive/` e `templates/` são referências antigas. Bibliotecas minificadas de terceiros não devem receber alterações para implementar funcionalidades do jogo.
 
-## Circuitos e grid
+## Proton Park e grid
 
-- Existem três circuitos selecionáveis. Proton Park é o padrão, sujeito à preferência salva do usuário.
-- Proton Park usa `assets/pista/proton_park_v2.svg` e `assets/pista/proton-park-route.json`, com sentido horário. O SVG fornece geometria do grid, linha de chegada, circulação dos boxes e 24 colchetes de parada.
-- Interlagos usa a imagem inteira do mapa local e `assets/pista/track-aligned.json`.
-- Circuito Modular GT compõe o mapa com quatro imagens de `assets/pista/pecas/`. Tem 15 curvas, três segmentos de reta longa, dois de reta curta e um retorno.
-- A troca de pista atualiza traçado, escala, mapa, máscara de asfalto, minimapa, prévia, boxes, cones e iluminação.
+- `initProtonPark()` usa `assets/pista/proton_park_v4.svg` e `assets/pista/proton-park-route.json`, com sentido horário e escala de 1,92. O SVG fornece as vagas do grid, a linha de chegada, os muros, a circulação dos boxes e os 24 colchetes de parada.
+- Interlagos e Circuito Modular GT foram retirados do menu, do carregamento e do empacotador. Seus arquivos originais permanecem no projeto. O HTML independente conserva o nome histórico `interlagos_gt_racing.html`.
+- `buildStartingGrid()` calcula as posições físicas. Em `reset()`, `shuffle()` embaralha uma cópia dos adversários pelo algoritmo de Fisher–Yates. O jogador é acrescentado ao fim. A ordem simula uma classificação de treino por sorteio, sem tempos de volta classificatórios.
+- A lista `cars` e os índices dos pilotos ficam estáveis. Cada piloto recebe posição, progresso e faixa da vaga sorteada. A classificação usa o progresso e os boxes continuam vinculados às equipes.
 - São 12 pinturas, com dois carros por pintura, totalizando **24 carros de competição, incluindo o player**. O player disputa contra 23 adversários e larga por último.
 - Pinturas disponíveis incluem branco, verde, azul, vermelho, preto, laranja, roxo, ciano, rosa, Monster Energy, Red Bull e amarelo escuro.
 - O número do carro pode ser escolhido entre 00 e 99 ou sorteado. Cada largada atribui números únicos aos 24 carros.
@@ -59,13 +61,13 @@ Jogo de corrida em navegador, com interface em português do Brasil, Three.js, B
 
 ## Menu, HUD e controles
 
-- O menu tem as seções Carros, Circuitos e Corrida. Carros oferece as categorias Competição e Apoio.
+- O menu tem as seções Carros, Circuito e Corrida. Circuito mantém a prévia fixa do Proton Park e as opções de voltas, horário e clima. Carros oferece as categorias Competição e Apoio.
 - A seleção de pintura atualiza a prévia, a textura do player e a distribuição dos adversários, preservando dois carros por equipe.
 - O HUD exibe volta, posição, tempo, velocidade, marcha, pneus por roda, condições da pista, luzes, danos e mensagens do controle de corrida.
 - A classificação mostra os 24 pilotos com posição, cor, nick/número e indicação de abandono.
 - O minimapa usa as posições reais, identifica o player e oferece zoom de 1× a 16×. A ampliação permite distinguir números de carros agrupados.
 - A câmera ortográfica acompanha o player. C alterna para a visão geral. O enquadramento de acompanhamento mantém o fator de aproximação de 0,8.
-- Preferências de pintura, número, nick, pneus, clima, pista, voltas e horário são salvas em localStorage, na chave `proton-racing-gt3-settings-v1`.
+- Pintura, número, nick, pneus, clima, voltas, horário e áudio são salvos em `localStorage`, na chave `proton-racing-gt3-settings-v1`. O campo antigo `track` é ignorado na leitura e omitido ao salvar.
 - WASD ou setas dirigem. W/↑ acelera, S/↓ dá ré, A/D ou setas laterais esterçam e Espaço aciona o freio de mão.
 - P pausa, R reposiciona, C alterna câmera, L alterna faróis, H alterna alerta/limitador manual de 80 km/h, T abre a troca de pneus e B solicita cumprimento de punição.
 - Enter inicia a corrida quando permitido. Há botões de reinício, tela cheia, faróis, alerta e serviço.
@@ -81,8 +83,8 @@ Jogo de corrida em navegador, com interface em português do Brasil, Three.js, B
 - No entardecer, a iluminação passa gradualmente para a noite em 60 segundos de corrida. Faróis são acionados ao entrar no estado noturno.
 - `trackConditions()` gera temperatura do ar e do asfalto, vento, umidade, intensidade da chuva, visibilidade e condição seca/quente/molhada/encharcada.
 - A amostra aleatória é criada por carregamento da página. Os dados são armazenados por combinação de clima e horário e permanecem estáveis durante os ajustes do menu e reinícios na mesma página.
-- A previsão em Circuitos mostra a largada e, quando aplicável, o estado após 50% da prova, com aderência, desgaste e vida estimada dos pneus selecionados.
-- Temperatura do asfalto e clima afetam aderência e desgaste. Visibilidade altera o contraste da renderização. Vento e umidade são informativos, sem forças físicas próprias.
+- A previsão em Circuito mostra a largada e, quando aplicável, o estado após 50% da prova, com aderência, desgaste e vida estimada dos pneus selecionados.
+- Temperatura do asfalto e clima afetam aderência e desgaste. A visibilidade altera o contraste. O vento altera a trajetória das gotas, sem aplicar força lateral aos carros.
 - O estado da pista muda pelo clima escolhido. Não existe simulação gradual de água acumulada, secagem ou temperatura ao longo das voltas.
 - O horário da previsão usa a seleção do menu. A passagem visual de entardecer para noite não recalcula essa seleção.
 - Há pneus Seco e Molhado, combinados com Rápido, Médio ou Durável.
@@ -106,6 +108,12 @@ Os valores finais consideram os fatores ambientais. No nublado, a aderência rec
 - A IA escolhe o tipo adequado ao clima e solicita trocas com vida mínima de até 15%, furo ou tipo inadequado.
 - Veículos de apoio não usam o sistema de compostos da competição.
 
+## Chuva e aquaplanagem
+
+- O Three.js local desenha gotas, anéis de impacto, névoa dos pneus, nuvens, poças com reflexos e relâmpagos. O módulo distribui as poças ao longo do traçado e verifica a máscara de asfalto. A preferência de movimento reduzido diminui a quantidade de gotas e suprime os clarões.
+- `tyreDynamics()` aplica a perda local de aderência e tração ao jogador e à IA. Ela cresce com velocidade, profundidade e intensidade da chuva. Pneus Molhado reduzem a perda. O HUD mostra a aderência efetiva e indica aquaplanagem. Entrar na poça não corta instantaneamente a velocidade.
+- `js/race-audio.js` sintetiza gotas, vento, água dos pneus e trovões. O atraso entre o relâmpago e o trovão varia de 0,65 a 3,05 segundos de simulação. O áudio respeita volume, tecla M e pausa.
+
 ## Boxes individuais do Proton Park
 
 - Cada uma das 12 equipes possui dois boxes, totalizando 24 vagas.
@@ -119,11 +127,12 @@ Os valores finais consideram os fatores ambientais. No nublado, a aderência rec
 - Havendo punição, cumpre dez segundos primeiro e oito segundos de troca depois.
 - A troca restaura os quatro pneus e remove danos/furos dos pneus, preservando motor, luzes e carroceria.
 - O sistema aguarda espaço seguro para voltar à pista. Aceleração e reposicionamento não encurtam a parada.
-- Interlagos e Circuito Modular usam o percurso genérico de boxes, sem os 24 colchetes individuais do Proton Park.
 
 ## Safety Car e regras de corrida
 
-- Uma colisão com aproximação de pelo menos 12 km/h registra o incidente. Carro envolvido e imobilizado no asfalto por um segundo pode acionar o Safety Car. Estacionar sem acidente não o aciona.
+- `afterStep()` aciona o Safety Car quando um competidor com `damage.engineBroken` permanece abaixo de 3 km/h no asfalto por pelo menos 1 segundo. O carro pode demorar a parar após a pane. Carros nos boxes ou que já abandonaram ficam de fora.
+- A pane definitiva gera fogo e elimina a tração. Em engavetamentos, apenas os veículos com pane são registrados para recolhimento. Um carro em chamas parado na pista já basta, mesmo isolado. Os demais podem seguir quando houver passagem.
+- O limiar de 12 km/h de `recordCollision()` registra o instante da batida para a pausa breve da IA. Esse registro sozinho não neutraliza a prova.
 - O Safety Car parte de uma posição de espera próxima à saída dos boxes, com aceleração de saída de 18 m/s² e teto de 80 km/h.
 - Possui giroflex vermelho/azul alternado, quatro flashes brancos em sequência dupla, faróis e luzes de freio.
 - Na pista, aguarda a formação da fila a 35 km/h por até 20 segundos. A primeira posição da fila é reservada ao líder elegível. Depois conduz a 80 km/h.
@@ -138,7 +147,7 @@ Os valores finais consideram os fatores ambientais. No nublado, a aderência rec
 - A IA usa uma faixa lateral durante a passagem autorizada. Ao reintegrar o carro, a ordem é atualizada para colocá-lo no fim da fila.
 - Ultrapassagem irregular abre 15 segundos para devolver a posição. Expirado o prazo, aplica parada de dez segundos.
 - Posições ganhas durante serviço nos boxes são tratadas pela ordem real de retorno. Uma infração anterior na pista continua sujeita a punição.
-- Veículos parados por incidente podem ser recuperados após dez segundos. Motor quebrado resulta em retirada e abandono.
+- O recolhimento por pane marca abandono. Na pista, o prazo de 10 segundos começa no registro do incidente. Fora do asfalto, contam-se 10 segundos de imobilização sem acionar o Safety Car. A contagem de imobilização reinicia ao mudar de superfície antes do registro.
 - A relargada exige o Safety Car recolhido, ausência de incidentes pendentes e passagem do líder de relargada pela linha. Há tratamento para líder indisponível por abandono ou entrada nos boxes.
 - Pausa congela os temporizadores e o movimento.
 
@@ -162,7 +171,7 @@ A severidade considera a velocidade relativa de aproximação na direção do im
 - Trocar pneus preserva marcas da carroceria. Reiniciar limpa os danos.
 - Danos de competição não são aplicados aos veículos de apoio.
 - A física usa colisões orientadas dos veículos. A IA verifica asfalto, carros à frente e faixas de ultrapassagem.
-- Poeira é emitida fora do asfalto. Frenagens fortes geram marcas e fumaça branca, cuja emissão cresce até o máximo após um segundo de frenagem contínua.
+- Fora da chuva, há poeira fora do asfalto e fumaça em frenagens fortes. Na chuva, essas emissões são suprimidas e os pneus levantam água. As marcas de frenagem permanecem.
 - Cones possuem colisão leve, impulso, deslizamento com atrito, rotação e queda, sem se comportarem como barreiras rígidas.
 - Os cones são distribuídos nas curvas, com imagens distintas por categoria, evitando o asfalto e as zebras na montagem do Proton Park.
 - Cones têm sombra de contato e sombra direcional. A iluminação considera dia, entardecer, chuva e postes próximos à noite.
@@ -204,11 +213,18 @@ O módulo é carregado antes de `js/game.js`. O controle de corrida informa a du
 - Incluídos os marcadores de número dos boxes e a correção de atraso/reativação dos drones.
 - Registrados bastões dos boxes, danos de carroceria e valores atuais de severidade encontrados nas fontes.
 
-## Auditoria de 12/12/2026
+## Verificações de 14/12/2026
 
-- O grid de Interlagos e do Modular usa o tamanho dos carros, o asfalto disponível e a colisão entre posições. O Proton Park mantém o grid do SVG. Nos três circuitos, o jogador larga em 24º e os 24 carros começam no asfalto sem contato.
+- `node tools/verify-circuits-browser.cjs` registrou seis ordens diferentes de pilotos e equipes em seis montagens do grid. O jogador ocupou a mesma vaga em 24º, com 24 vagas distintas. O teste também conferiu asfalto, ausência de sobreposição, volta válida e marcadores dos boxes.
+- No Chrome, uma preferência antiga por Interlagos abriu o Proton Park e manteve as sete voltas salvas. A prévia coube na tela de 390 px de largura.
+- Após a retirada dos mapas, passaram `verify-game.cjs --track`, `verify-cones-browser.cjs`, `verify-track-walls-browser.cjs` e `verify-rain-browser.cjs` em `tools/`. O pacote independente passou de 87,9 para 68,8 MiB.
+- Na revisão do Safety Car, passaram os testes de lógica de neutralização, pneus e danos e os testes de navegador de neutralização, saída dos boxes e danos. Os cenários incluíram engavetamento sem pane, pane com o carro ainda em movimento e imobilização por incêndio.
+
+## Histórico da auditoria de 12/12/2026
+
+- Naquela versão, os três circuitos estavam disponíveis. A auditoria verificou o grid do SVG do Proton Park e os grids calculados de Interlagos e do Modular.
 - A resistência ao rolamento não inverte o sentido do veículo ao parar. A força motriz diminui em alta velocidade fora do asfalto. A velocidade ainda depende do composto e da aderência.
-- Um motor quebrado pode parar depois da janela de quatro segundos do acidente. Na pista, a imobilização continua elegível para o Safety Car. Fora do asfalto, o carro parado é recolhido após dez segundos sem acionar uma nova neutralização.
+- Na época, o tratamento de pane já permitia que o carro demorasse mais de quatro segundos para parar. As regras vigentes estão em **Safety Car e regras de corrida**.
 - A classificação posiciona os abandonos no fim. A chegada é reavaliada quando uma pendência é resolvida após cruzar a linha. O HUD do resultado é atualizado antes de exibir a posição.
 - O HUD distingue troca agendada, punição, troca em andamento e serviço concluído. Acentos, símbolos, contador inicial e distribuição dos comandos de toque foram corrigidos.
 - O pacote independente usa as rotas JSON pelo mapa de assets. A prévia da garagem usa o mesmo recurso da pintura selecionada. O empacotador sinaliza referências externas em imagens, scripts e links HTML.

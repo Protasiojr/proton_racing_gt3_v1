@@ -2,9 +2,6 @@ const fs=require('fs'),path=require('path');
 const hook="if(process.argv.includes('--original')){console.log('ERRORS',JSON.stringify(errors));return}";
 const exercise=async()=>{
  const d=window.__raceDebug,assert=(ok,msg)=>{if(!ok)throw Error(msg)};
- d.applyTrack('modular');
- assert(!d.trackWalls,'Walls leaked into another circuit');
- d.applyTrack('protonPark');
  const walls=d.trackWalls,pit=d.pitLane,player=d.player;
  assert(walls&&walls.segments.length>100,'Missing wall geometry');
  const obstacles=[];

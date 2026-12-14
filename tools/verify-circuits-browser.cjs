@@ -4,8 +4,22 @@ const exercise=async()=>{
  const d=window.__raceDebug,assert=(ok,msg)=>{if(!ok)throw Error(msg)},tracks=[];
  const ids=Array.from(document.querySelectorAll('[id]'),el=>el.id);
  assert(new Set(ids).size===ids.length,'Duplicate HTML IDs');
- for(const name of ['interlagos','modular','protonPark']){
-  document.querySelector('[data-track-select="'+name+'"]').click();
+ const name=d.snapshot().track;
+ assert(name==='protonPark' && !document.querySelector('[data-track-select]') && document.querySelectorAll('[data-track-preview]').length===1,'Proton Park único');
+ const slots=new Set(d.cars.map(c=>c.x+','+c.z)),orders=new Set(),teams=new Set();
+ const last={x:d.player.x,z:d.player.z};
+ const pilots=d.cars.slice();
+ for(let i=0;i<6;i++){
+  if(i)d.reset();
+  const order=[...d.cars].sort((a,b)=>b.progress-a.progress);
+  assert(order.length===24&&order.at(-1)===d.player&&d.player.x===last.x&&d.player.z===last.z,'Jogador na última vaga');
+  assert(d.cars.every((c,j)=>c===pilots[j]),'Identidade dos pilotos preservada');
+  assert(new Set(order.map(c=>c.x+','+c.z)).size===24&&order.every(c=>slots.has(c.x+','+c.z)),'24 vagas distintas do grid');
+  assert(document.querySelector('#leaderboardList li:last-child.is-player')&&document.getElementById('place').textContent==='24º / 24','Classificação inicial');
+  orders.add(order.map(c=>c.index).join(','));
+  teams.add(order.map(c=>c.sprite.material.map.uuid).join(','));
+ }
+ assert(orders.size>1&&teams.size>1,'Variação de pilotos e equipes na largada');
   let contacts=0,off=0;
   for(const c of d.cars){
    if(!d.onAsphalt(c))off++;
@@ -14,8 +28,7 @@ const exercise=async()=>{
   const lap={t:0,progress:0,gate:1,lap:0};
   for(let i=1;i<=1600;i++)d.lapUpdate(lap,{t:i/1600%1,dist:0});
   const place=document.getElementById('place').textContent;
-  tracks.push({name,contacts,off,lap:lap.lap,place,length:d.length});
- }
+  tracks.push({name,contacts,off,lap:lap.lap,place,length:d.length,grids:orders.size,teamOrders:teams.size});
  const change=(id,val)=>{const el=document.getElementById(id);el.value=val;el.dispatchEvent(new Event('change'))};
  change('weatherSelect','cloudy');change('timeSelect','night');change('carSelect','blue');change('carNumber','07');
  d.start();

@@ -4,7 +4,6 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const imageNames = [
-  'Asset - Circuito de Interlagos Top-down.png',
   'Porsche GT3 RS - Branco.png',
   'Porsche GT3 RS - Verde.png',
   'Porsche GT3 RS - Azul.png',
@@ -21,15 +20,11 @@ const imageNames = [
 
 const files = Object.fromEntries(imageNames.map(name => [
   name,
-  name.startsWith('Asset -') ? `assets/pista/${name}` : `assets/carros/${name}`
+  `assets/carros/${name}`
 ]));
 for (const name of fs.readdirSync(path.join(root, 'assets/veiculos_apoio'))) {
   if (name.toLowerCase().endsWith('.png')) files['apoio/' + name] = 'assets/veiculos_apoio/' + name;
 }
-for (const name of ['curva_direita_01.png', 'curva_esquerda_01.png', 'reta_01.png', 'retorno_360_01.png']) {
-  files[`pista/pecas/${name}`] = `assets/pista/pecas/${name}`;
-}
-files['pista/track-aligned.json'] = 'assets/pista/track-aligned.json';
 files['pista/proton-park-route.json'] = 'assets/pista/proton-park-route.json';
 files['pitstop/bastao-pitstop-preto-sem-luzes-vertical.png']='assets/pitstop/bastao-pitstop-preto-sem-luzes-vertical.png';
 files['pitstop/bastao-pitstop-preto-vertical.png']='assets/pitstop/bastao-pitstop-preto-vertical.png';
