@@ -13,7 +13,7 @@ function fixture({lapped=false,recoverable=true,pitEntry=.94}={}){
  const control=createRaceControl(api);
  const place=(c,travel)=>Object.assign(c,at(travel),{t:wrap(travel),controlTravel:travel,controlLastT:wrap(travel),v:0,vx:0,vz:0,queueLocked:false});
  const tick=(duration,follow=false)=>{let left=duration;while(left>1e-8){const dt=Math.min(.05,left);time+=dt;control.beforeStep(dt);if(follow&&safety.active&&!safety.inPit)control.snapshot().queue.map(id=>cars.find(c=>c.index===id)).forEach((c,i)=>{place(c,safety.controlTravel-(i+1)*.035);c.v=c.vx=safety.v});control.afterStep(dt);left-=dt}};
- const crash=()=>{control.recordCollision(incident,leader,20);tick(1.1);assert.equal(control.snapshot().phase,'deploying');assert.ok(cars.every(c=>!c.forcedLimiter));tick(6);assert.equal(control.snapshot().phase,'active')};
+ const crash=()=>{incident.damage={engineBroken:true};control.recordCollision(incident,leader,20);tick(1.1);assert.equal(control.snapshot().phase,'deploying');assert.ok(cars.every(c=>!c.forcedLimiter));tick(6);assert.equal(control.snapshot().phase,'active')};
  const form=(playerFirst=false)=>{control.clearIncident(incident);incident.inPit=true;const order=playerFirst?[player,leader]:[leader,player];order.forEach((c,i)=>{control.clearIncident(c);place(c,safety.controlTravel-(i+1)*.035)});tick(.05);assert.ok(order.filter(c=>!control.snapshot().waveBy.includes(c.index)).every(c=>c.forcedLimiter),'joining activates each limiter '+JSON.stringify({snapshot:control.snapshot(),cars:order.map(c=>({id:c.index,t:c.t,forced:c.forcedLimiter,pit:c.inPit,stopped:control.isStopped(c)}))}));return order};
  return {control,cars,safety,leader,player,incident,tick,crash,form,place,pit,at,time:()=>time,allowRecovery:()=>{recoverable=true}};
 }
@@ -82,6 +82,29 @@ for(const passedDuringStop of [false,true]){
  assert.ok(f.player.forcedLimiter);assert.equal(f.control.snapshot().warningSeconds,null);
 }
 {
- const f=fixture();f.crash();f.form();f.control.recordCollision(f.player,f.leader,20);f.tick(12.2);assert.equal(f.control.snapshot().incidents,0);assert.equal(f.player.forcedLimiter,false,'recovered car can catch the queue again');assert.equal(f.control.aiPlan(f.player).maxSpeed,Infinity);
+ const f=fixture();f.crash();f.form();f.control.recordCollision(f.player,f.leader,20);f.tick(3);
+ assert.equal(f.control.snapshot().incidents,0,'a drivable car stays in the queue after a collision');
+ assert.equal(f.player.forcedLimiter,true);
+}
+{
+ const f=fixture();
+ f.incident.damage={engineHits:2,engineBroken:false};
+ f.control.recordCollision(f.incident,f.player,45);f.tick(3);
+ assert.equal(f.control.snapshot().phase,'idle','a stalled but drivable car does not deploy the SC');
+ f.place(f.leader,.3);f.place(f.incident,.272);f.place(f.player,.244);
+ f.control.recordCollision(f.incident,f.leader,28);
+ f.control.recordCollision(f.player,f.incident,19);f.tick(3);
+ assert.equal(f.control.snapshot().phase,'idle','pileup without a fire');
+ f.incident.damage.engineBroken=true;
+ f.incident.vx=2;f.tick(2);
+ assert.equal(f.control.snapshot().phase,'idle','burning car still rolling');
+ f.incident.vx=0;f.tick(.9);
+ assert.equal(f.control.snapshot().phase,'idle');
+ f.tick(.2);
+ assert.equal(f.control.snapshot().phase,'deploying','burning car blocks the pileup');
+ assert.equal(f.control.snapshot().incidents,1);
+ assert.equal(f.control.recoveryAge(f.player),null);
+ assert.equal(f.control.recoveryAge(f.leader),null);
+ assert.ok(f.control.recoveryAge(f.incident)>0);
 }
 console.log('Safety Car: aproximação livre, limitador ao entrar na fila, espera pelo líder, máximo de uma volta, relargada, boxes e punições de pista OK.');

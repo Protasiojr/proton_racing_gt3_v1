@@ -278,7 +278,7 @@ function createRaceControl(api){
    for(const c of order)if(leader.progress-c.progress>=1)state.waveBy.set(c,{passed:false,passTravel:null});
    state.phase='deploying';state.since=now();state.clearSince=null;state.queueHasFormed=false;
    Object.assign(sc(),{active:true,stayOnTrack:true,inPit:true,pitF:safetyStandbyF(),v:0,vx:0,vz:0,headlights:api.isNight()});api.positionPit(sc(),sc().pitF);
-   notice('SAFETY CAR ACIONADO · Acidente com veículo parado',6);
+   notice('SAFETY CAR ACIONADO · Carro em chamas parado na pista',6);
    state.trackStartTravel=null;state.trackEnteredAt=null;
   }
   if(incident&&!state.incidents.has(incident))state.incidents.set(incident,now());
@@ -436,18 +436,16 @@ function createRaceControl(api){
  function afterStep(dt){
   for(const c of api.cars){
    trackTravel(c);limit(c);
-   const broken=c.damage?.engineBroken;
-   if(c.inPit||c.retired||kmh(c)>=3||(!broken&&now()-c.crashAt>=4)){c.stoppedFor=0;continue}
-   // Uma pane pode levar mais de quatro segundos para imobilizar o carro.
-   if(!api.onAsphalt(c)){
-    if(broken&&!state.incidents.has(c)){
-     c.stoppedFor+=dt;
-     if(c.stoppedFor>=settings.recoverySeconds&&api.recover(c))clearIncident(c);
-    }else c.stoppedFor=0;
-    continue;
-   }
+   // Em um engavetamento, só a pane que causa o incêndio gera um incidente.
+   // Os carros bloqueados com tração podem seguir assim que houver espaço.
+   if(!c.damage?.engineBroken||c.inPit||c.retired||kmh(c)>=3){c.stoppedFor=0;continue}
+   if(state.incidents.has(c))continue;
+   const onTrack=api.onAsphalt(c);
+   if(c.stoppedOnTrack!==onTrack){c.stoppedOnTrack=onTrack;c.stoppedFor=0}
    c.stoppedFor+=dt;
-   if(c.stoppedFor>=settings.stoppedSeconds&&!state.incidents.has(c))deploy(c);
+   if(onTrack){
+    if(c.stoppedFor>=settings.stoppedSeconds)deploy(c);
+   }else if(c.stoppedFor>=settings.recoverySeconds&&api.recover(c))clearIncident(c);
   }
   if(active()){
    waveByUpdates();checkOvertakes();collectCars();guardQueue();

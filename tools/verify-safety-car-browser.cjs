@@ -11,6 +11,10 @@ const exercise=async()=>{
  Object.assign(a,p,{x:p.x-Math.sin(p.angle)*half*.8,z:p.z-Math.cos(p.angle)*half*.8,t:.02,progress:.02,v:20*d.worldPerMeter,vx:Math.sin(p.angle)*20*d.worldPerMeter,vz:Math.cos(p.angle)*20*d.worldPerMeter});
  Object.assign(b,p,{x:p.x+Math.sin(p.angle)*half*.8,z:p.z+Math.cos(p.angle)*half*.8,angle:p.angle+Math.PI,t:.02,progress:.02,v:20*d.worldPerMeter,vx:-Math.sin(p.angle)*20*d.worldPerMeter,vz:-Math.cos(p.angle)*20*d.worldPerMeter});
  d.resolveCollisions([a,b]);
+ for(let i=0;i<150;i++)d.step(1/120);
+ assert(!r.isNeutralized(),'collision without engine failure keeps the track green');
+ Object.assign(b.damage,{engineHits:3,engineBroken:true,engineFailureKmh:210});
+ Object.assign(b,d.at(.15),{t:.15,progress:.15,v:0,vx:0,vz:0});
  for(let i=0;i<160;i++)d.step(1/120);
  assert(r.isNeutralized(),'immobilizing collision deploys SC: '+JSON.stringify({race:d.snapshot().mode,control:r.snapshot(),a:{v:a.v,crashAt:a.crashAt,stopped:a.stoppedFor,off:a.off},b:{v:b.v,crashAt:b.crashAt,stopped:b.stoppedFor,off:b.off}}));
  assert(!d.player.forcedLimiter,'car ahead remains unrestricted during deployment');
@@ -35,7 +39,7 @@ const exercise=async()=>{
  // Keep the final capture close to the Safety Car while preserving a legal position behind it.
  const view=d.at(sc.t-.004);Object.assign(d.player,view);d.player.controlLastT=d.nearest(d.player.x,d.player.z).t;d.player.controlTravel=sc.controlTravel-.004;d.player.t=d.player.controlLastT;
  await new Promise(resolve=>setTimeout(resolve,100));
- return {collisionDeploys:true,safetyOnTrack:true,competitors:24,freeApproach:true,automaticLimiter:true,waitForLeader:true,limit80:true,roofAlternates:true,fourFlashes:true,flashRecall:true};
+ return {drivableCollisionIgnored:true,engineFailureDeploys:true,safetyOnTrack:true,competitors:24,freeApproach:true,automaticLimiter:true,waitForLeader:true,limit80:true,roofAlternates:true,fourFlashes:true,flashRecall:true};
 };
 const exercisePit=()=>{
  const d=window.__raceDebug,r=d.raceControl,p=d.player,sc=d.safetyCar,assert=(ok,label)=>{if(!ok)throw Error(label)};

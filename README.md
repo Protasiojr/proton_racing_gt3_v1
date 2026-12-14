@@ -67,7 +67,7 @@ Em **Corrida → Efeitos sonoros**, escolha o timbre GT3 normal ou Turbo, ajuste
 
 ## Safety Car e boxes
 
-- Uma batida com carro imobilizado no asfalto por pelo menos 1 segundo aciona o Safety Car. Carros apenas estacionados sem acidente não o acionam.
+- O Safety Car é acionado quando um carro com motor quebrado e em chamas permanece abaixo de 3 km/h no asfalto por pelo menos 1 segundo. Batidas e engavetamentos com motores funcionando não acionam o Safety Car. Se um carro em chamas bloquear os demais, só o veículo com pane é recolhido. Os outros podem continuar assim que houver passagem.
 - O Safety Car sai dos boxes com giroflex vermelho e azul alternado e quatro flashes brancos em sequência dupla. Flashes apagados anunciam seu recolhimento.
 - O Safety Car usa a primeira entrada de boxes disponível e percorre no máximo uma volta. Apaga os flashes quando falta cerca de 15% de volta para a entrada. Incidentes pendentes ainda impedem a bandeira verde.
 - A primeira posição na fila é reservada ao líder elegível. O Safety Car aguarda a 35 km/h por até 20 segundos, depois conduz a 80 km/h.
