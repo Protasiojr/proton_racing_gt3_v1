@@ -23,8 +23,16 @@ const checkService=async()=>{
  const d=window.__raceDebug,p=d.player,$=id=>document.getElementById(id),assert=(ok,label)=>{if(!ok)throw Error(label)},tick=n=>{for(let i=0;i<n;i++)d.step(1/120)};
  $('confirmTyrePitBtn').click();assert(d.snapshot().mode==='race'&&p.pitRequest&&p.tyreServiceRequest.type==='wet','confirm queues service and resumes race');assert(p.tyres.type==='dry','old tyres until service');p.damage.tyres.frontLeft=3;p.damage.lights.frontLeft=false;p.damage.engineHits=1;
  Object.assign(p,d.at(d.pitLane.entryT),{t:d.pitLane.entryT,v:0,vx:0,vz:0});tick(1);assert(p.inPit,'pit handover');d.keys.w=true;
- for(let i=0;i<4000&&p.pitState.f<.45;i++)tick(1);assert(p.pitState.f===.45,'reaches stall');tick(948);assert(p.tyres.type==='dry'&&!p.pitState.served,'8 second stop cannot be shortened');assert(p.v===0,'throttle blocked during service');tick(20);assert(p.tyres.type==='wet'&&p.tyres.compound==='durable','chosen combination mounted');assert(d.tyreSystem.summary(p).average>.99,'fresh tyres');assert(Object.values(p.damage.tyres).every(n=>n===0),'punctures fixed by replacement');assert(p.damage.lights.frontLeft===false&&p.damage.engineHits===1,'tyre change does not repair motor or lamps');
- for(let i=0;i<5000&&p.inPit;i++)tick(1);assert(!p.inPit,'safe rejoin');d.keys.w=false;await new Promise(r=>setTimeout(r,150));assert($('mountedTyres').textContent.includes('Molhado')&&$('mountedTyres').textContent.includes('Durável'),'HUD shows mounted specification');
+ const route=d.pitLane.forCar?.(p);
+ const stopF=route ? route.stopF : .45;
+ assert(p.pitState.stopF===stopF,'assigned pit stop');
+ // Allow for the 60 km/h lane and the slow manoeuvre near the stall.
+ const metres=(route||d.pitLane).length/d.worldPerMeter;
+ const travelTicks=fraction=>Math.ceil(120*(metres*fraction/(60/3.6)+10));
+ const entryTicks=travelTicks(stopF),exitTicks=travelTicks(1-stopF);
+ for(let i=0;i<entryTicks&&p.pitState.f<stopF;i++)tick(1);if(route)assert(Math.hypot(p.x-route.slot.position.x,p.z-route.slot.position.z)<.1,'inside assigned box');
+ assert(p.pitState.f===stopF,'reaches stall');tick(948);assert(p.tyres.type==='dry'&&!p.pitState.served,'8 second stop cannot be shortened');assert(p.v===0,'throttle blocked during service');tick(20);assert(p.tyres.type==='wet'&&p.tyres.compound==='durable','chosen combination mounted');assert(d.tyreSystem.summary(p).average>.99,'fresh tyres');assert(Object.values(p.damage.tyres).every(n=>n===0),'punctures fixed by replacement');assert(p.damage.lights.frontLeft===false&&p.damage.engineHits===1,'tyre change does not repair motor or lamps');
+ for(let i=0;i<exitTicks&&p.inPit;i++)tick(1);assert(!p.inPit,'safe rejoin '+JSON.stringify(p.pitState));d.keys.w=false;await new Promise(r=>setTimeout(r,150));assert($('mountedTyres').textContent.includes('Molhado')&&$('mountedTyres').textContent.includes('Durável'),'HUD shows mounted specification');
  return {service8Seconds:true,chosenTyresMounted:true,freshSet:true,punctureRepaired:true,otherDamagePreserved:true,safeRejoin:true};
 };
 if(!script.includes(hook))throw Error('Verification hook missing');

@@ -6,9 +6,11 @@ const WHEELS=['frontLeft','frontRight','rearLeft','rearRight'];
 function createTyreSystem(api){
  let plan='sun',weather='sun',raceProgress=0;
  const normalize=spec=>({type:TYPES[spec?.type]?spec.type:'dry',compound:COMPOUNDS[spec?.compound]?spec.compound:'medium'});
- function configureWeather(value){plan=['sun','rain','sunToRain','rainToSun'].includes(value)?value:'sun';weather=plan==='rain'||plan==='rainToSun'?'rain':'sun';raceProgress=0}
- function updateWeather(){raceProgress=Math.max(raceProgress,api.progress());const next=plan==='sunToRain'&&raceProgress>=.5?'rain':plan==='rainToSun'&&raceProgress>=.5?'sun':plan==='rain'||plan==='rainToSun'?'rain':'sun';const changed=next!==weather;weather=next;return changed}
- function preview(spec,condition=weather){const choice=normalize(spec),type=TYPES[choice.type],compound=COMPOUNDS[choice.compound],rain=condition==='rain',wear=rain?type.rainWear:type.sunWear;return {...choice,typeLabel:type.label,compoundLabel:compound.label,grip:rain?type.rainGrip:type.sunGrip,wear,life:compound.life,coverage:compound.life/wear,bonus:compound.bonus}}
+ function configureWeather(value){plan=['sun','cloudy','rain','sunToRain','rainToSun'].includes(value)?value:'sun';weather=plan==='cloudy'?'cloudy':plan==='rain'||plan==='rainToSun'?'rain':'sun';raceProgress=0}
+ function updateWeather(){raceProgress=Math.max(raceProgress,api.progress());const next=plan==='sunToRain'&&raceProgress>=.5?'rain':plan==='rainToSun'&&raceProgress>=.5?'sun':plan==='cloudy'?'cloudy':plan==='rain'||plan==='rainToSun'?'rain':'sun';const changed=next!==weather;weather=next;return changed}
+ function preview(spec,condition=weather){const choice=normalize(spec),type=TYPES[choice.type],compound=COMPOUNDS[choice.compound],rain=condition==='rain',surface=api.surface?.(condition),
+ grip=(rain?type.rainGrip:type.sunGrip)*(surface?.factor??1),
+ wear=Number(((rain?type.rainWear:type.sunWear)*(surface?.wear??1)).toFixed(2));return {...choice,typeLabel:type.label,compoundLabel:compound.label,grip,wear,life:compound.life,coverage:compound.life/wear,bonus:compound.bonus}}
  function fit(c,spec){if(c.category!=='carros')return false;const choice=normalize(spec),stint=(c.tyres?.stint||0)+1;c.tyres={...choice,remaining:Object.fromEntries(WHEELS.map(key=>[key,1])),distance:0,stint};if(c.damage)for(const key of WHEELS)c.damage.tyres[key]=0;c.damageSparkCarry={};return true}
  function reset(){configureWeather(api.weatherPlan());for(const c of api.cars){if(c.category!=='carros')continue;c.tyres=null;fit(c,c===api.player()?api.playerSelection():{type:weather==='rain'?'wet':'dry',compound:['fast','medium','durable'][(c.index-1)%3]})}}
  function condition(c,key){if(c.damage?.tyres[key]>=2)return 0;return c.tyres?.remaining[key]??1}

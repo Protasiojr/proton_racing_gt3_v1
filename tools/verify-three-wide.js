@@ -3,7 +3,7 @@ const d=window.__raceDebug,assert=(ok,message)=>{if(!ok)throw Error(message)},dt
 const width=d.BODY_HALF_WIDTH*2,length=d.BODY_HALF_LENGTH*2,lanes=d.PASSING_LANES;
 let surfaceMisses=0,overlaps=0;for(let i=0;i<1600;i++){const row=lanes.map(lane=>d.at(i/1600,lane));for(const car of row)if(!d.onAsphalt(car))surfaceMisses++;for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)if(d.collisionContact(row[a],row[b]))overlaps++}
 assert(overlaps===0,'Três carros lado a lado ainda colidem');assert(surfaceMisses===0,'Uma das três faixas sai do asfalto');
-const parked=t=>d.cars.forEach((c,i)=>{const u=t+i*.13;Object.assign(c,d.at(u),{t:u,progress:u,v:0,vx:0,vz:0,off:false,laneUntil:0,targetLane:0})});
+const parked=t=>d.cars.forEach((c,i)=>{c.inPit=i>=3;const u=(t+i*.13)%1;Object.assign(c,d.at(u),{t:u,progress:u,v:0,vx:0,vz:0,off:false,laneUntil:0,targetLane:0})});
 const t=d.nearest(650-836,725-470.5).t;parked(t);
 const ai=d.cars[1],blocker=d.cars[2];Object.assign(ai,d.at(t,lanes[0]),{t,progress:t,v:45,targetLane:lanes[0],laneUntil:0});Object.assign(blocker,d.at(t+.006,lanes[0]),{t:t+.006,progress:t+.006,v:20});Object.assign(d.player,d.at(.6),{t:.6,progress:.6});
 const selected=d.choosePassingLane(ai,t);assert(selected===0,'Adversário não escolhe a faixa central livre');

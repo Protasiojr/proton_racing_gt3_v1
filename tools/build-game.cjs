@@ -4,7 +4,6 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const imageNames = [
-  'Asset - Circuito de Interlagos Top-down.png',
   'Porsche GT3 RS - Branco.png',
   'Porsche GT3 RS - Verde.png',
   'Porsche GT3 RS - Azul.png',
@@ -21,32 +20,26 @@ const imageNames = [
 
 const files = Object.fromEntries(imageNames.map(name => [
   name,
-  name.startsWith('Asset -') ? `assets/pista/${name}` : `assets/carros/${name}`
+  `assets/carros/${name}`
 ]));
 for (const name of fs.readdirSync(path.join(root, 'assets/veiculos_apoio'))) {
   if (name.toLowerCase().endsWith('.png')) files['apoio/' + name] = 'assets/veiculos_apoio/' + name;
 }
-for (let row = 0; row < 2; row++) {
-  for (let col = 0; col < 4; col++) {
-    const key = `interlagos_tiles/interlagos_r${row}_c${col}.png`;
-    files[key] = `assets/pista/tiles/interlagos_r${row}_c${col}.png`;
-  }
-}
-for (const name of ['curva_direita_01.png', 'curva_esquerda_01.png', 'reta_01.png', 'retorno_360_01.png']) {
-  files[`pista/pecas/${name}`] = `assets/pista/pecas/${name}`;
-}
-files['pista/track-aligned.json'] = 'assets/pista/track-aligned.json';
 files['pista/proton-park-route.json'] = 'assets/pista/proton-park-route.json';
-files['proton_park_v2.svg'] = 'assets/pista/proton_park_v2.svg';
+files['pitstop/bastao-pitstop-preto-sem-luzes-vertical.png']='assets/pitstop/bastao-pitstop-preto-sem-luzes-vertical.png';
+files['pitstop/bastao-pitstop-preto-vertical.png']='assets/pitstop/bastao-pitstop-preto-vertical.png';
+files['proton_park_v4.svg'] = 'assets/pista/proton_park_v4.svg';
 files['pneus/Pneu Proton GT3 Aro Dourado - Topdown.png'] = 'assets/pneus/Pneu Proton GT3 Aro Dourado - Topdown.png';
 files['pista/cone-laranja-branco-isometrico.png'] = 'assets/pista/cone-laranja-branco-isometrico.png';
 files['pista/cone-preto-amarelo-isometrico.png'] = 'assets/pista/cone-preto-amarelo-isometrico.png';
 
 for (const name of ['drone-branco-helices-alta-velocidade.gif', 'drone-preto-helices-alta-velocidade.gif']) files['drones/' + name] = 'assets/drones/' + name;
 
+files['modelos/porsche-redbull.glb']='assets/carros/porsche-redbull-uv/porsche-911-gt3-redbull.glb';
+files['modelos/porsche-redbull-preview.png']='assets/carros/porsche-redbull-uv/porsche-redbull-preview.png';
 const embedded = {};
 for (const [key, file] of Object.entries(files)) {
-  const mime = file.endsWith('.json') ? 'application/json' : file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.gif') ? 'image/gif' : 'image/png';
+  const mime = file.endsWith('.glb') ? 'model/gltf-binary' : file.endsWith('.json') ? 'application/json' : file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.gif') ? 'image/gif' : 'image/png';
   embedded[key] = `data:${mime};base64,${fs.readFileSync(path.join(root, file)).toString('base64')}`;
 }
 
@@ -65,10 +58,15 @@ html = html.replace('<script src="./js/race-control.js"></script>', () => `<scri
 html = html.replace('<script src="./js/vehicle-damage.js"></script>', () => `<script>${read('js/vehicle-damage.js').replaceAll('</script', '<\\/script')}</script>`);
 html = html.replace('<script src="./js/tyre-system.js"></script>', () => `<script>${read('js/tyre-system.js').replaceAll('</script', '<\\/script')}</script>`);
 html = html.replace('<script src="./js/drone-system.js"></script>', () => `<script>${read('js/drone-system.js').replaceAll('</script', '<\\/script')}</script>`);
-html = html.replace('<script src="./js/game.js"></script>', () => `<script>${read('js/game.js').replaceAll('./assets/pista/track-aligned.json', embedded['pista/track-aligned.json']).replaceAll('./assets/pista/proton-park-route.json', embedded['pista/proton-park-route.json'])}</script>`);
-html = html.replace('src="./assets/pista/Asset - Circuito de Interlagos Top-down.png"', `src="${embedded[imageNames[0]]}"`);
-html = html.replace('src="./assets/pista/proton_park_v2.svg"', () => `src="${embedded['proton_park_v2.svg']}"`);
+html = html.replace('<script src="./js/race-audio.js"></script>', () => `<script>${read('js/race-audio.js').replaceAll('</script', '<\\/script')}</script>`);
+html = html.replace('<script src="./js/track-walls.js"></script>', () => `<script>${read('js/track-walls.js')}</script>`);
+for(const file of ['js/vendor/gltf-loader.js','js/car-models.js'])html=html.replace('<script src="./'+file+'"></script>',()=>'<script>'+read(file).replaceAll('</script','<\\/script')+'</script>');
+html = html.replace('<script src="./js/rain-effects.js"></script>', () => `<script>${read('js/rain-effects.js').replaceAll('</script', '<\\/script')}</script>`);
+html = html.replace('<script src="./js/game.js"></script>', () => `<script>${read('js/game.js').replaceAll('</script', '<\\/script')}</script>`);
+html = html.replace('src="./assets/pista/proton_park_v4.svg"', () => `src="${embedded['proton_park_v4.svg']}"`);
 
+const external = html.match(/<(?:script|img|link)\b[^>]*?\s(?:src|href)=["'](?!data:)([^"']+)/i);
+if (external) throw Error('Recurso não incorporado ao HTML independente — ' + external[1]);
 const output = path.join(root, 'interlagos_gt_racing.html');
 fs.writeFileSync(output, html);
 console.log(`HTML offline gerado: ${(fs.statSync(output).size / 1024 / 1024).toFixed(1)} MB`);

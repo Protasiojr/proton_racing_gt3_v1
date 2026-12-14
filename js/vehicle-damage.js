@@ -23,11 +23,12 @@ function createVehicleDamageSystem(api){
  function apply(c,level,part,kmh,regions){
   if(!competition(c)||c.retired)return;
   const d=c.damage||(c.damage=healthy());
+  const lampBroken=d.lights[part],punctured=level==='medium'&&d.tyres[part]===1;
   d.lights[part]=false;
   if(level==='medium')d.tyres[part]=Math.min(2,d.tyres[part]+1);
   else if(level==='high'){d.engineHits=Math.min(3,d.engineHits+1);d.engineBroken=d.engineHits===3;if(d.engineBroken)d.engineFailureKmh=kmh}
   const strength={low:.24,medium:.48,high:.72}[level];for(const [region,weight] of regions)d.body[region]=Math.min(1,d.body[region]+strength*weight);d.bodyRevision++;
-  d.lastImpact={level,part,kmh,time:api.now()};api.onChange?.(c,d.lastImpact);
+  d.lastImpact={level,part,kmh,time:api.now()};api.onChange?.(c,d.lastImpact);return {lampBroken,punctured};
  }
  function recordCollision(a,b,closingSpeed,nx,nz){
   const kmh=closingSpeed/api.worldPerMeter()*3.6,reaches=threshold=>kmh+1e-9>=threshold;
@@ -38,7 +39,9 @@ function createVehicleDamageSystem(api){
   const previous=contacts.get(key);if(previous&&!(previous.separatedAt!==null&&api.now()-previous.separatedAt>=settings.separationSeconds)){previous.separatedAt=null;return null}
   contacts.set(key,{a,b,separatedAt:null});
   const level=reaches(highKmh)?'high':reaches(mediumKmh)?'medium':'low';
-  apply(a,level,impactPart(a,b,nx,nz),kmh,impactBodyRegions(a,b,nx,nz));apply(b,level,impactPart(b,a,-nx,-nz),kmh,impactBodyRegions(b,a,-nx,-nz));
+  const first=apply(a,level,impactPart(a,b,nx,nz),kmh,impactBodyRegions(a,b,nx,nz));
+  const second=apply(b,level,impactPart(b,a,-nx,-nz),kmh,impactBodyRegions(b,a,-nx,-nz));
+  api.onImpact?.(a,b,level,kmh,!!(first?.lampBroken||second?.lampBroken),!!(first?.punctured||second?.punctured));
   return level;
  }
  function near(a,b){
